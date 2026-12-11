@@ -20,3 +20,8 @@ All game logic lives in a single script, `game.js` (loaded by `index.html` onto 
 - **Asteroid sizes** are 1–3 and indexed into the parallel arrays `ASTEROID_RADII`, `ASTEROID_SPEEDS`, `ASTEROID_POINTS` (index 0 unused). Destroying one splits it into smaller asteroids.
 - **Input**: `heldKeys` holds held state; `justPressedKeys` + `consumeJustPressed(code)` gives edge-triggered, consume-once input (used for shooting/restart). Note `consumeJustPressed()` clears the flag when read.
 - Levels: `nextLevel()` spawns `3 + level` large asteroids; `initGame()` starts with 4.
+
+## Conventions
+
+- **Commits** (git flow): start with a gitmoji, then the type (`feat`, `fix`, `refactor`, `chore`, `docs`, ...), then a short title (aim for ≤ 50 characters, imperative, lowercase). Example: `✨ feat: add fixed-shape large asteroid`. Prefer separate commits per type instead of mixing `feat` and `refactor`.
+- **Naming** (clean code): no abbreviated identifiers (use `deltaTime`, `context`, `velocityX`, not `dt`, `ctx`, `vx`); use named constants instead of magic numbers and keep methods small and focused. Keep the names in this file in sync with `game.js`.
