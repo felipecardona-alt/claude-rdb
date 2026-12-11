@@ -1,96 +1,125 @@
 'use strict';
 
 const canvas = document.getElementById('canvas');
-const ctx = canvas.getContext('2d');
-const W = 800;
-const H = 600;
+const context = canvas.getContext('2d');
+const CANVAS_WIDTH = 800;
+const CANVAS_HEIGHT = 600;
 
 // ── Input ─────────────────────────────────────────────────────────────────────
-const keys = {};
-const justPressed = {};
+const heldKeys = {};
+const justPressedKeys = {};
 
-window.addEventListener('keydown', e => {
-  justPressed[e.code] = !keys[e.code];
-  keys[e.code] = true;
-  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code))
-    e.preventDefault();
+window.addEventListener('keydown', event => {
+  justPressedKeys[event.code] = !heldKeys[event.code];
+  heldKeys[event.code] = true;
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code))
+    event.preventDefault();
 });
-window.addEventListener('keyup', e => { keys[e.code] = false; });
+window.addEventListener('keyup', event => { heldKeys[event.code] = false; });
 
-function pressed(code) {
-  const val = justPressed[code];
-  justPressed[code] = false;
-  return val;
+// Devuelve true una sola vez por pulsación (consume la bandera al leerla)
+function consumeJustPressed(code) {
+  const wasJustPressed = justPressedKeys[code];
+  justPressedKeys[code] = false;
+  return wasJustPressed;
 }
 
-// ── Utils ─────────────────────────────────────────────────────────────────────
-const wrap  = (v, max) => ((v % max) + max) % max;
-const dist  = (a, b)   => Math.hypot(a.x - b.x, a.y - b.y);
-const rand  = (min, max) => min + Math.random() * (max - min);
-const randInt = (min, max) => Math.floor(rand(min, max + 1));
+// ── Utilidades ────────────────────────────────────────────────────────────────
+const wrapAround = (value, maximum) => ((value % maximum) + maximum) % maximum;
+const distanceBetween = (first, second) => Math.hypot(first.x - second.x, first.y - second.y);
+const randomBetween = (minimum, maximum) => minimum + Math.random() * (maximum - minimum);
+const randomIntBetween = (minimum, maximum) => Math.floor(randomBetween(minimum, maximum + 1));
 
-// ── Bullet ────────────────────────────────────────────────────────────────────
+// ── Bala ──────────────────────────────────────────────────────────────────────
+const BULLET_SPEED = 520;
+
 class Bullet {
   constructor(x, y, angle) {
     this.x = x;
     this.y = y;
-    const SPEED = 520;
-    this.vx = Math.cos(angle) * SPEED;
-    this.vy = Math.sin(angle) * SPEED;
-    this.ttl  = 1.1;
+    this.velocityX = Math.cos(angle) * BULLET_SPEED;
+    this.velocityY = Math.sin(angle) * BULLET_SPEED;
+    this.timeToLive = 1.1;
     this.radius = 2;
     this.dead = false;
   }
 
-  update(dt) {
-    this.x = wrap(this.x + this.vx * dt, W);
-    this.y = wrap(this.y + this.vy * dt, H);
-    this.ttl -= dt;
-    if (this.ttl <= 0) this.dead = true;
+  update(deltaTime) {
+    this.x = wrapAround(this.x + this.velocityX * deltaTime, CANVAS_WIDTH);
+    this.y = wrapAround(this.y + this.velocityY * deltaTime, CANVAS_HEIGHT);
+    this.timeToLive -= deltaTime;
+    if (this.timeToLive <= 0) this.dead = true;
   }
 
   draw() {
-    ctx.fillStyle = '#fff';
-    ctx.beginPath();
-    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-    ctx.fill();
+    context.fillStyle = '#fff';
+    context.beginPath();
+    context.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+    context.fill();
   }
 }
 
-// ── Asteroid ──────────────────────────────────────────────────────────────────
-const RADII  = [0, 16, 30, 50];   // por tamaño 1, 2, 3
-const SPEEDS = [0, 85, 55, 32];   // velocidad base por tamaño
-const POINTS = [0, 100, 50, 20];  // puntos por tamaño
+// ── Asteroide ─────────────────────────────────────────────────────────────────
+const ASTEROID_RADII  = [0, 16, 30, 50];   // por tamaño 1, 2, 3
+const ASTEROID_SPEEDS = [0, 85, 55, 32];   // velocidad base por tamaño
+const ASTEROID_POINTS = [0, 100, 50, 20];  // puntos por tamaño
+
+const LARGE_ASTEROID_SIZE = 3;
+const FIXED_SHAPE_PROBABILITY = 0.3;
+
+// Forma fija de asteroide grande (coordenadas normalizadas al radio), trazada de la imagen de referencia
+const LARGE_ASTEROID_SHAPE = [
+  [-0.11, -0.99], [0.44, -0.82], [0.33, -0.22], [0.89, -0.06], [0.73, 0.56],
+  [0.24, 0.54], [0.01, 0.93], [-0.68, 0.60], [-1.0, 0.02], [-0.85, -0.59],
+];
 
 class Asteroid {
-  constructor(x, y, size = 3) {
-    this.x    = x;
-    this.y    = y;
+  constructor(x, y, size = LARGE_ASTEROID_SIZE) {
+    this.x = x;
+    this.y = y;
     this.size = size;
-    this.radius = RADII[size];
+    this.radius = ASTEROID_RADII[size];
     this.dead = false;
 
-    const angle = rand(0, Math.PI * 2);
-    const speed = SPEEDS[size] + rand(-15, 15);
-    this.vx = Math.cos(angle) * speed;
-    this.vy = Math.sin(angle) * speed;
-    this.rotSpeed = rand(-1.2, 1.2);
-    this.rot = rand(0, Math.PI * 2);
+    const direction = randomBetween(0, Math.PI * 2);
+    const speed = ASTEROID_SPEEDS[size] + randomBetween(-15, 15);
+    this.velocityX = Math.cos(direction) * speed;
+    this.velocityY = Math.sin(direction) * speed;
+    this.rotationSpeed = randomBetween(-1.2, 1.2);
+    this.rotation = randomBetween(0, Math.PI * 2);
 
-    // Polígono irregular
-    const n = randInt(8, 13);
-    this.verts = [];
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2;
-      const r = this.radius * rand(0.6, 1.0);
-      this.verts.push([Math.cos(a) * r, Math.sin(a) * r]);
-    }
+    this.vertices = this.createVertices();
   }
 
-  update(dt) {
-    this.x   = wrap(this.x + this.vx * dt, W);
-    this.y   = wrap(this.y + this.vy * dt, H);
-    this.rot += this.rotSpeed * dt;
+  createVertices() {
+    const usesFixedShape = this.size === LARGE_ASTEROID_SIZE && Math.random() < FIXED_SHAPE_PROBABILITY;
+    return usesFixedShape ? this.createFixedShapeVertices() : this.createRandomShapeVertices();
+  }
+
+  // Variante grande con forma fija (muesca en el lado superior derecho)
+  createFixedShapeVertices() {
+    return LARGE_ASTEROID_SHAPE.map(([normalizedX, normalizedY]) => [
+      normalizedX * this.radius,
+      normalizedY * this.radius,
+    ]);
+  }
+
+  // Polígono irregular
+  createRandomShapeVertices() {
+    const vertexCount = randomIntBetween(8, 13);
+    const vertices = [];
+    for (let index = 0; index < vertexCount; index++) {
+      const vertexAngle = (index / vertexCount) * Math.PI * 2;
+      const vertexRadius = this.radius * randomBetween(0.6, 1.0);
+      vertices.push([Math.cos(vertexAngle) * vertexRadius, Math.sin(vertexAngle) * vertexRadius]);
+    }
+    return vertices;
+  }
+
+  update(deltaTime) {
+    this.x = wrapAround(this.x + this.velocityX * deltaTime, CANVAS_WIDTH);
+    this.y = wrapAround(this.y + this.velocityY * deltaTime, CANVAS_HEIGHT);
+    this.rotation += this.rotationSpeed * deltaTime;
   }
 
   split() {
@@ -102,136 +131,136 @@ class Asteroid {
   }
 
   draw() {
-    ctx.save();
-    ctx.translate(this.x, this.y);
-    ctx.rotate(this.rot);
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth   = 1.5;
-    ctx.lineJoin    = 'round';
-    ctx.beginPath();
-    ctx.moveTo(this.verts[0][0], this.verts[0][1]);
-    for (let i = 1; i < this.verts.length; i++)
-      ctx.lineTo(this.verts[i][0], this.verts[i][1]);
-    ctx.closePath();
-    ctx.stroke();
-    ctx.restore();
+    context.save();
+    context.translate(this.x, this.y);
+    context.rotate(this.rotation);
+    context.strokeStyle = '#fff';
+    context.lineWidth   = 1.5;
+    context.lineJoin    = 'round';
+    context.beginPath();
+    context.moveTo(this.vertices[0][0], this.vertices[0][1]);
+    for (let index = 1; index < this.vertices.length; index++)
+      context.lineTo(this.vertices[index][0], this.vertices[index][1]);
+    context.closePath();
+    context.stroke();
+    context.restore();
   }
 }
 
-// ── Ship ──────────────────────────────────────────────────────────────────────
+// ── Nave ──────────────────────────────────────────────────────────────────────
+const SHIP_ROTATION_SPEED = 3.5;   // rad/s
+const SHIP_THRUST_ACCELERATION = 260;  // px/s²
+const SHIP_DRAG_FACTOR = 0.987;
+const SHIP_NOSE_OFFSET = 21;
+
 class Ship {
   constructor() { this.reset(); }
 
   reset() {
-    this.x      = W / 2;
-    this.y      = H / 2;
+    this.x      = CANVAS_WIDTH / 2;
+    this.y      = CANVAS_HEIGHT / 2;
     this.angle  = -Math.PI / 2;
-    this.vx     = 0;
-    this.vy     = 0;
+    this.velocityX = 0;
+    this.velocityY = 0;
     this.radius = 12;
-    this.thrusting     = false;
-    this.invincible    = 3;
-    this.shootCooldown = 0;
-    this.dead          = false;
+    this.thrusting      = false;
+    this.invincibleTime = 3;
+    this.shootCooldown  = 0;
+    this.dead           = false;
   }
 
-  update(dt) {
+  update(deltaTime) {
     if (this.dead) return;
-    if (this.invincible    > 0) this.invincible    -= dt;
-    if (this.shootCooldown > 0) this.shootCooldown -= dt;
+    if (this.invincibleTime > 0) this.invincibleTime -= deltaTime;
+    if (this.shootCooldown  > 0) this.shootCooldown  -= deltaTime;
 
-    const ROT   = 3.5;   // rad/s
-    const THRUST = 260;  // px/s²
-    const DRAG   = 0.987;
+    if (heldKeys['ArrowLeft'])  this.angle -= SHIP_ROTATION_SPEED * deltaTime;
+    if (heldKeys['ArrowRight']) this.angle += SHIP_ROTATION_SPEED * deltaTime;
 
-    if (keys['ArrowLeft'])  this.angle -= ROT * dt;
-    if (keys['ArrowRight']) this.angle += ROT * dt;
-
-    this.thrusting = !!keys['ArrowUp'];
+    this.thrusting = !!heldKeys['ArrowUp'];
     if (this.thrusting) {
-      this.vx += Math.cos(this.angle) * THRUST * dt;
-      this.vy += Math.sin(this.angle) * THRUST * dt;
+      this.velocityX += Math.cos(this.angle) * SHIP_THRUST_ACCELERATION * deltaTime;
+      this.velocityY += Math.sin(this.angle) * SHIP_THRUST_ACCELERATION * deltaTime;
     }
 
-    this.vx *= DRAG;
-    this.vy *= DRAG;
-    this.x = wrap(this.x + this.vx * dt, W);
-    this.y = wrap(this.y + this.vy * dt, H);
+    this.velocityX *= SHIP_DRAG_FACTOR;
+    this.velocityY *= SHIP_DRAG_FACTOR;
+    this.x = wrapAround(this.x + this.velocityX * deltaTime, CANVAS_WIDTH);
+    this.y = wrapAround(this.y + this.velocityY * deltaTime, CANVAS_HEIGHT);
   }
 
   tryShoot() {
     if (this.shootCooldown > 0 || this.dead) return [];
     this.shootCooldown = 0.2;
-    const NOSE = 21;
-    const ox = this.x + Math.cos(this.angle) * NOSE;
-    const oy = this.y + Math.sin(this.angle) * NOSE;
-    return [new Bullet(ox, oy, this.angle)];
+    const muzzleX = this.x + Math.cos(this.angle) * SHIP_NOSE_OFFSET;
+    const muzzleY = this.y + Math.sin(this.angle) * SHIP_NOSE_OFFSET;
+    return [new Bullet(muzzleX, muzzleY, this.angle)];
   }
 
   draw() {
     if (this.dead) return;
     // Parpadeo durante invencibilidad de reaparición
-    if (this.invincible > 0 && Math.floor(this.invincible * 8) % 2 === 0) return;
+    if (this.invincibleTime > 0 && Math.floor(this.invincibleTime * 8) % 2 === 0) return;
 
-    ctx.save();
-    ctx.translate(this.x, this.y);
-    ctx.rotate(this.angle);
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth   = 1.5;
-    ctx.lineJoin    = 'round';
+    context.save();
+    context.translate(this.x, this.y);
+    context.rotate(this.angle);
+    context.strokeStyle = '#fff';
+    context.lineWidth   = 1.5;
+    context.lineJoin    = 'round';
 
     // Silueta clásica: triángulo con muesca trasera
-    ctx.beginPath();
-    ctx.moveTo( 20,  0);   // nariz
-    ctx.lineTo(-12, -9);   // ala izquierda
-    ctx.lineTo( -7,  0);   // muesca trasera
-    ctx.lineTo(-12,  9);   // ala derecha
-    ctx.closePath();
-    ctx.stroke();
+    context.beginPath();
+    context.moveTo( 20,  0);   // nariz
+    context.lineTo(-12, -9);   // ala izquierda
+    context.lineTo( -7,  0);   // muesca trasera
+    context.lineTo(-12,  9);   // ala derecha
+    context.closePath();
+    context.stroke();
 
     // Llama del propulsor
     if (this.thrusting && Math.random() > 0.35) {
-      ctx.beginPath();
-      ctx.moveTo(-8, -4);
-      ctx.lineTo(-8 - rand(6, 14), 0);
-      ctx.lineTo(-8,  4);
-      ctx.strokeStyle = 'rgba(255, 130, 0, 0.85)';
-      ctx.stroke();
+      context.beginPath();
+      context.moveTo(-8, -4);
+      context.lineTo(-8 - randomBetween(6, 14), 0);
+      context.lineTo(-8,  4);
+      context.strokeStyle = 'rgba(255, 130, 0, 0.85)';
+      context.stroke();
     }
 
-    ctx.restore();
+    context.restore();
   }
 }
 
 // ── Partículas (explosión) ────────────────────────────────────────────────────
 class Particle {
   constructor(x, y) {
-    this.x  = x;
-    this.y  = y;
-    const angle = rand(0, Math.PI * 2);
-    const speed = rand(30, 130);
-    this.vx   = Math.cos(angle) * speed;
-    this.vy   = Math.sin(angle) * speed;
-    this.life = rand(0.4, 1.1);
-    this.ttl  = this.life;
+    this.x = x;
+    this.y = y;
+    const direction = randomBetween(0, Math.PI * 2);
+    const speed = randomBetween(30, 130);
+    this.velocityX = Math.cos(direction) * speed;
+    this.velocityY = Math.sin(direction) * speed;
+    this.lifetime = randomBetween(0.4, 1.1);
+    this.remainingLifetime = this.lifetime;
     this.dead = false;
   }
 
-  update(dt) {
-    this.x  += this.vx * dt;
-    this.y  += this.vy * dt;
-    this.ttl -= dt;
-    if (this.ttl <= 0) this.dead = true;
+  update(deltaTime) {
+    this.x += this.velocityX * deltaTime;
+    this.y += this.velocityY * deltaTime;
+    this.remainingLifetime -= deltaTime;
+    if (this.remainingLifetime <= 0) this.dead = true;
   }
 
   draw() {
-    const alpha = this.ttl / this.life;
-    ctx.strokeStyle = `rgba(255,255,255,${alpha.toFixed(2)})`;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(this.x, this.y);
-    ctx.lineTo(this.x - this.vx * 0.05, this.y - this.vy * 0.05);
-    ctx.stroke();
+    const alpha = this.remainingLifetime / this.lifetime;
+    context.strokeStyle = `rgba(255,255,255,${alpha.toFixed(2)})`;
+    context.lineWidth = 1;
+    context.beginPath();
+    context.moveTo(this.x, this.y);
+    context.lineTo(this.x - this.velocityX * 0.05, this.y - this.velocityY * 0.05);
+    context.stroke();
   }
 }
 
@@ -239,29 +268,29 @@ class Particle {
 let ship, bullets, asteroids, particles;
 let score, lives, level;
 let state;      // 'playing' | 'dead' | 'gameover'
-let deadTimer;
+let respawnTimer;
 
 function spawnAsteroids(count) {
-  const SAFE_DIST = 130;
-  for (let i = 0; i < count; i++) {
+  const SAFE_DISTANCE_FROM_CENTER = 130;
+  for (let index = 0; index < count; index++) {
     let x, y;
     do {
-      x = rand(0, W);
-      y = rand(0, H);
-    } while (Math.hypot(x - W / 2, y - H / 2) < SAFE_DIST);
-    asteroids.push(new Asteroid(x, y, 3));
+      x = randomBetween(0, CANVAS_WIDTH);
+      y = randomBetween(0, CANVAS_HEIGHT);
+    } while (Math.hypot(x - CANVAS_WIDTH / 2, y - CANVAS_HEIGHT / 2) < SAFE_DISTANCE_FROM_CENTER);
+    asteroids.push(new Asteroid(x, y, LARGE_ASTEROID_SIZE));
   }
 }
 
 function initGame() {
-  ship          = new Ship();
+  ship      = new Ship();
   bullets   = [];
   asteroids = [];
   particles = [];
-  score  = 0;
-  lives  = 3;
-  level  = 1;
-  state  = 'playing';
+  score = 0;
+  lives = 3;
+  level = 1;
+  state = 'playing';
   spawnAsteroids(4);
 }
 
@@ -273,8 +302,8 @@ function nextLevel() {
   spawnAsteroids(3 + level);
 }
 
-function explode(x, y, count = 8) {
-  for (let i = 0; i < count; i++) particles.push(new Particle(x, y));
+function explode(x, y, particleCount = 8) {
+  for (let index = 0; index < particleCount; index++) particles.push(new Particle(x, y));
 }
 
 function killShip() {
@@ -284,62 +313,62 @@ function killShip() {
   if (lives <= 0) {
     state = 'gameover';
   } else {
-    state     = 'dead';
-    deadTimer = 2;
+    state        = 'dead';
+    respawnTimer = 2;
   }
 }
 
-// ── Update ────────────────────────────────────────────────────────────────────
-function update(dt) {
+// ── Actualización ─────────────────────────────────────────────────────────────
+function update(deltaTime) {
   if (state === 'gameover') {
-    if (pressed('Space')) initGame();
-    particles.forEach(p => p.update(dt));
-    particles = particles.filter(p => !p.dead);
+    if (consumeJustPressed('Space')) initGame();
+    particles.forEach(particle => particle.update(deltaTime));
+    particles = particles.filter(particle => !particle.dead);
     return;
   }
 
   if (state === 'dead') {
-    deadTimer -= dt;
-    particles.forEach(p => p.update(dt));
-    particles = particles.filter(p => !p.dead);
-    asteroids.forEach(a => a.update(dt));
-    if (deadTimer <= 0) { state = 'playing'; ship.reset(); }
+    respawnTimer -= deltaTime;
+    particles.forEach(particle => particle.update(deltaTime));
+    particles = particles.filter(particle => !particle.dead);
+    asteroids.forEach(asteroid => asteroid.update(deltaTime));
+    if (respawnTimer <= 0) { state = 'playing'; ship.reset(); }
     return;
   }
 
   // Disparar
-  if (pressed('Space')) {
+  if (consumeJustPressed('Space')) {
     bullets.push(...ship.tryShoot());
   }
 
-  ship.update(dt);
-  bullets.forEach(b => b.update(dt));
-  asteroids.forEach(a => a.update(dt));
-  particles.forEach(p => p.update(dt));
+  ship.update(deltaTime);
+  bullets.forEach(bullet => bullet.update(deltaTime));
+  asteroids.forEach(asteroid => asteroid.update(deltaTime));
+  particles.forEach(particle => particle.update(deltaTime));
 
-  bullets   = bullets.filter(b => !b.dead);
-  particles = particles.filter(p => !p.dead);
+  bullets   = bullets.filter(bullet => !bullet.dead);
+  particles = particles.filter(particle => !particle.dead);
 
   // Bala vs asteroide
-  const newAsteroids = [];
-  for (const b of bullets) {
-    for (const a of asteroids) {
-      if (!a.dead && !b.dead && dist(b, a) < a.radius) {
-        b.dead = true;
-        a.dead = true;
-        score += POINTS[a.size];
-        explode(a.x, a.y, a.size * 5);
-        newAsteroids.push(...a.split());
+  const spawnedFragments = [];
+  for (const bullet of bullets) {
+    for (const asteroid of asteroids) {
+      if (!asteroid.dead && !bullet.dead && distanceBetween(bullet, asteroid) < asteroid.radius) {
+        bullet.dead = true;
+        asteroid.dead = true;
+        score += ASTEROID_POINTS[asteroid.size];
+        explode(asteroid.x, asteroid.y, asteroid.size * 5);
+        spawnedFragments.push(...asteroid.split());
       }
     }
   }
-  asteroids = asteroids.filter(a => !a.dead).concat(newAsteroids);
-  bullets   = bullets.filter(b => !b.dead);
+  asteroids = asteroids.filter(asteroid => !asteroid.dead).concat(spawnedFragments);
+  bullets   = bullets.filter(bullet => !bullet.dead);
 
   // Nave vs asteroide
-  if (ship.invincible <= 0) {
-    for (const a of asteroids) {
-      if (dist(ship, a) < ship.radius + a.radius * 0.82) {
+  if (ship.invincibleTime <= 0) {
+    for (const asteroid of asteroids) {
+      if (distanceBetween(ship, asteroid) < ship.radius + asteroid.radius * 0.82) {
         killShip();
         break;
       }
@@ -350,71 +379,70 @@ function update(dt) {
   if (asteroids.length === 0) nextLevel();
 }
 
-// ── Draw ──────────────────────────────────────────────────────────────────────
+// ── Dibujo ────────────────────────────────────────────────────────────────────
 function drawLifeIcon(x, y) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(-Math.PI / 2);
-  ctx.strokeStyle = '#fff';
-  ctx.lineWidth   = 1.2;
-  ctx.lineJoin    = 'round';
-  ctx.beginPath();
-  ctx.moveTo( 9,  0);
-  ctx.lineTo(-6, -5);
-  ctx.lineTo(-3,  0);
-  ctx.lineTo(-6,  5);
-  ctx.closePath();
-  ctx.stroke();
-  ctx.restore();
+  context.save();
+  context.translate(x, y);
+  context.rotate(-Math.PI / 2);
+  context.strokeStyle = '#fff';
+  context.lineWidth   = 1.2;
+  context.lineJoin    = 'round';
+  context.beginPath();
+  context.moveTo( 9,  0);
+  context.lineTo(-6, -5);
+  context.lineTo(-3,  0);
+  context.lineTo(-6,  5);
+  context.closePath();
+  context.stroke();
+  context.restore();
 }
 
-function drawHUD() {
-  ctx.fillStyle = '#fff';
-  ctx.font = '15px monospace';
+function drawHud() {
+  context.fillStyle = '#fff';
+  context.font = '15px monospace';
 
-  ctx.textAlign = 'left';
-  ctx.fillText(`SCORE  ${score}`, 14, 26);
+  context.textAlign = 'left';
+  context.fillText(`SCORE  ${score}`, 14, 26);
 
-  ctx.textAlign = 'center';
-  ctx.fillText(`NIVEL ${level}`, W / 2, 26);
+  context.textAlign = 'center';
+  context.fillText(`NIVEL ${level}`, CANVAS_WIDTH / 2, 26);
 
-  for (let i = 0; i < lives; i++)
-    drawLifeIcon(W - 16 - i * 22, 18);
-
+  for (let index = 0; index < lives; index++)
+    drawLifeIcon(CANVAS_WIDTH - 16 - index * 22, 18);
 }
 
-function drawOverlay(title, sub) {
-  ctx.textAlign   = 'center';
-  ctx.fillStyle   = '#fff';
-  ctx.font        = 'bold 46px monospace';
-  ctx.fillText(title, W / 2, H / 2 - 18);
-  ctx.font        = '18px monospace';
-  ctx.fillStyle   = 'rgba(255,255,255,0.65)';
-  ctx.fillText(sub, W / 2, H / 2 + 22);
+function drawOverlay(title, subtitle) {
+  context.textAlign = 'center';
+  context.fillStyle = '#fff';
+  context.font      = 'bold 46px monospace';
+  context.fillText(title, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 - 18);
+  context.font      = '18px monospace';
+  context.fillStyle = 'rgba(255,255,255,0.65)';
+  context.fillText(subtitle, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 22);
 }
 
 function draw() {
-  ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, W, H);
+  context.fillStyle = '#000';
+  context.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-  particles.forEach(p => p.draw());
-  asteroids.forEach(a => a.draw());
-  bullets.forEach(b => b.draw());
+  particles.forEach(particle => particle.draw());
+  asteroids.forEach(asteroid => asteroid.draw());
+  bullets.forEach(bullet => bullet.draw());
   ship.draw();
 
-  drawHUD();
+  drawHud();
 
   if (state === 'gameover')
     drawOverlay('GAME OVER', `PUNTAJE: ${score}   —   ESPACIO PARA REINICIAR`);
 }
 
-// ── Loop principal ────────────────────────────────────────────────────────────
-let lastTime = null;
+// ── Bucle principal ───────────────────────────────────────────────────────────
+let lastTimestamp = null;
 
-function loop(ts) {
-  const dt = lastTime === null ? 0 : Math.min((ts - lastTime) / 1000, 0.05);
-  lastTime = ts;
-  update(dt);
+function loop(timestamp) {
+  const deltaTime = lastTimestamp === null ? 0 : Math.min((timestamp - lastTimestamp) / 1000, 0.05);
+  lastTimestamp = timestamp;
+  update(deltaTime);
   draw();
   requestAnimationFrame(loop);
 }
