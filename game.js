@@ -195,6 +195,10 @@ class Ship {
     this.shootCooldown = 0.2;
     const muzzleX = this.x + Math.cos(this.angle) * SHIP_NOSE_OFFSET;
     const muzzleY = this.y + Math.sin(this.angle) * SHIP_NOSE_OFFSET;
+    return this.createBullets(muzzleX, muzzleY);
+  }
+
+  createBullets(muzzleX, muzzleY) {
     return [new Bullet(muzzleX, muzzleY, this.angle)];
   }
 
