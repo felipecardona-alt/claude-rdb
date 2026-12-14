@@ -21,6 +21,7 @@ class Ship {
     this.tripleShotTime = 0;
     this.shieldTime     = 0;
     this.slowMotionTime = 0;
+    this.hyperThrustTime = 0;
     this.shieldGraceTime = 0;
     this.dead           = false;
   }
@@ -32,6 +33,10 @@ class Ship {
   hasSlowMotion() { return this.slowMotionTime > 0; }
 
   activateSlowMotion() { this.slowMotionTime = SLOW_MOTION_DURATION; }
+
+  hasHyperThrust() { return this.hyperThrustTime > 0; }
+
+  activateHyperThrust() { this.hyperThrustTime = HYPER_THRUST_DURATION; }
 
   hasShield() { return this.shieldTime > 0; }
 
@@ -63,6 +68,7 @@ class Ship {
     if (this.tripleShotTime > 0) this.tripleShotTime -= deltaTime;
     if (this.shieldTime     > 0) this.shieldTime     -= deltaTime;
     if (this.slowMotionTime > 0) this.slowMotionTime -= deltaTime;
+    if (this.hyperThrustTime > 0) this.hyperThrustTime -= deltaTime;
     if (this.shieldGraceTime > 0) this.shieldGraceTime -= deltaTime;
 
     if (heldKeys['ArrowLeft'])  this.angle -= SHIP_ROTATION_SPEED * deltaTime;
@@ -70,8 +76,11 @@ class Ship {
 
     this.thrusting = !!heldKeys['ArrowUp'];
     if (this.thrusting) {
-      this.velocityX += Math.cos(this.angle) * SHIP_THRUST_ACCELERATION * deltaTime;
-      this.velocityY += Math.sin(this.angle) * SHIP_THRUST_ACCELERATION * deltaTime;
+      const acceleration = this.hasHyperThrust()
+        ? SHIP_THRUST_ACCELERATION * HYPER_THRUST_ACCELERATION_FACTOR
+        : SHIP_THRUST_ACCELERATION;
+      this.velocityX += Math.cos(this.angle) * acceleration * deltaTime;
+      this.velocityY += Math.sin(this.angle) * acceleration * deltaTime;
     }
 
     this.velocityX *= SHIP_DRAG_FACTOR;

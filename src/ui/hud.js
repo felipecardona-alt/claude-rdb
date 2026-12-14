@@ -30,6 +30,7 @@ function drawHud() {
     ['TRIPLE', 'tripleShot', ship.tripleShotTime],
     ['ESCUDO', 'shield', ship.shieldTime],
     ['LENTO',  'slowMotion', ship.slowMotionTime],
+    ['HIPER',  'hyperThrust', ship.hyperThrustTime],
   ].filter(([, , remainingTime]) => remainingTime > 0);
   activeEffects.forEach(([label, type, remainingTime], index) => {
     context.fillStyle = POWER_UP_COLORS[type];

@@ -43,7 +43,9 @@ function nextLevel() {
   const remainingTripleShotTime = ship.tripleShotTime;
   const remainingShieldTime = ship.shieldTime;
   const remainingSlowMotionTime = ship.slowMotionTime;
+  const remainingHyperThrustTime = ship.hyperThrustTime;
   ship.reset();
+  ship.hyperThrustTime = remainingHyperThrustTime;
   ship.tripleShotTime = remainingTripleShotTime;
   ship.shieldTime = remainingShieldTime;
   ship.slowMotionTime = remainingSlowMotionTime;
@@ -63,6 +65,7 @@ function trySpawnPowerUp(x, y) {
 function applyPowerUp(type) {
   if (type === POWER_UP_TYPES.SHIELD) ship.activateShield();
   else if (type === POWER_UP_TYPES.SLOW_MOTION) ship.activateSlowMotion();
+  else if (type === POWER_UP_TYPES.HYPER_THRUST) ship.activateHyperThrust();
   else if (type === POWER_UP_TYPES.NOVA_BOMB) storeNovaBomb();
   else ship.activateTripleShot();
 }

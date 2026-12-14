@@ -8,13 +8,16 @@ const POWER_UP_RADIUS = 10;
 const POWER_UP_BLINK_THRESHOLD = 2;        // s finales en que parpadea
 const POWER_UP_BLINK_RATE = 8;
 const POWER_UP_DRIFT_SPEED = 20;
-const POWER_UP_TYPES = { TRIPLE_SHOT: 'tripleShot', SHIELD: 'shield', SLOW_MOTION: 'slowMotion', NOVA_BOMB: 'novaBomb' };
-const POWER_UP_COLORS = { tripleShot: '#0ff', shield: '#4f8', slowMotion: '#fa0', novaBomb: '#f4f' };
+const POWER_UP_TYPES = { TRIPLE_SHOT: 'tripleShot', SHIELD: 'shield', SLOW_MOTION: 'slowMotion', NOVA_BOMB: 'novaBomb', HYPER_THRUST: 'hyperThrust' };
+const POWER_UP_COLORS = { tripleShot: '#0ff', shield: '#4f8', slowMotion: '#fa0', novaBomb: '#f4f', hyperThrust: '#f55' };
 
 const SLOW_MOTION_DURATION = 6;                // s
 const SLOW_MOTION_ASTEROID_SPEED_FACTOR = 0.5; // velocidad de los asteroides
 
-const SHIELD_DURATION = 5;                 // s
+const HYPER_THRUST_DURATION = 8;               // s
+const HYPER_THRUST_ACCELERATION_FACTOR = 2.5;  // multiplica la aceleración (y con ella la velocidad máxima)
+
+const SHIELD_DURATION = 5;                // s
 const SHIELD_MARGIN = 9;                   // px entre la nave y el círculo de energía
 const SHIELD_BREAK_GRACE_TIME = 0.5;       // s sin daño tras romperse el escudo
 const SHIELD_BLINK_THRESHOLD = 1;          // s finales en que parpadea
@@ -57,8 +60,20 @@ class PowerUp {
     if (this.type === POWER_UP_TYPES.SHIELD) this.drawShieldIcon();
     else if (this.type === POWER_UP_TYPES.SLOW_MOTION) this.drawSlowMotionIcon();
     else if (this.type === POWER_UP_TYPES.NOVA_BOMB) this.drawNovaBombIcon();
+    else if (this.type === POWER_UP_TYPES.HYPER_THRUST) this.drawHyperThrustIcon();
     else this.drawTripleShotIcon();
     context.restore();
+  }
+
+  // Doble chevron hacia arriba
+  drawHyperThrustIcon() {
+    context.beginPath();
+    for (const offsetY of [-this.radius * 0.1, this.radius * 0.35]) {
+      context.moveTo(-this.radius * 0.5, offsetY + this.radius * 0.1);
+      context.lineTo(0, offsetY - this.radius * 0.4);
+      context.lineTo(this.radius * 0.5, offsetY + this.radius * 0.1);
+    }
+    context.stroke();
   }
 
   // Estallido de rayos
