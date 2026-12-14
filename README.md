@@ -13,7 +13,7 @@ Nave espacial en un campo de asteroides con envolvimiento de bordes (el espacio 
 ## Tecnologías
 
 - **HTML5 Canvas** — renderizado 2D
-- **JavaScript (ES6+)** — lógica del juego en un solo archivo `game.js`
+- **JavaScript (ES6+)** — lógica del juego dividida por responsabilidad en `src/` (`core`, `entities`, `game`, `ui`)
 - Sin frameworks, sin bundler, sin dependencias
 
 ## Cómo correr

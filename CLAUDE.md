@@ -12,7 +12,23 @@ Open `index.html` directly in a browser, or serve it locally with `npx serve .` 
 
 ## Architecture
 
-All game logic lives in a single script, `game.js` (loaded by `index.html` onto an 800x600 `<canvas id="canvas">`). Key points:
+Game logic is split into small, single-responsibility scripts under `src/`, loaded by `index.html` as classic `<script>` tags (no ES modules, so `file://` keeps working) onto an 800x600 `<canvas id="canvas">`. **Load order in `index.html` matters** — each script may use globals from the earlier ones.
+
+```
+src/core/      canvas.js (canvas, context, size) · input.js · utils.js (math/random helpers)
+src/entities/  bullet.js · powerUp.js · asteroid.js · ship.js · particle.js  (one class per file, with its constants)
+src/game/      state.js (globals, initGame, nextLevel, power-up/explosion/death logic) · update.js · render.js
+src/ui/        hud.js (HUD and overlays)
+src/main.js    game loop and startup
+```
+
+### Code organization rule (clean code)
+
+- **Never grow a file with unrelated responsibilities.** New features go in their own file, in the folder matching their role (new entity → `src/entities/<name>.js`; new HUD/screen → `src/ui/`; new game-flow logic → `src/game/`; generic helper → `src/core/`). Do not put new code in `main.js`.
+- One class per file, named in camelCase after the class (`powerUp.js` → `PowerUp`); constants live in the file of the thing they configure.
+- Register every new file with a `<script>` tag in `index.html`, in dependency order (before `src/main.js`), and update the tree above.
+
+Key points:
 
 - **Global state, no modules**: `ship`, `bullets`, `asteroids`, `particles`, `score`, `lives`, `level` and `state` are top-level `let`s, reset together in `initGame()`. `state` is a small state machine: `'playing' | 'dead' | 'gameover'` (`dead` = respawn timer via `respawnTimer`; `gameover` restarts on Space).
 - **Game loop**: `requestAnimationFrame(loop)` → `update(deltaTime)` (in seconds) then `draw()`. Entities (`Ship`, `Asteroid`, `Bullet`, `Particle`) are classes each with their own `update(deltaTime)`/`draw()`.
@@ -24,4 +40,4 @@ All game logic lives in a single script, `game.js` (loaded by `index.html` onto 
 ## Conventions
 
 - **Commits** (git flow): start with a gitmoji, then the type (`feat`, `fix`, `refactor`, `chore`, `docs`, ...), then a short title (aim for ≤ 50 characters, imperative, lowercase). Example: `✨ feat: add fixed-shape large asteroid`. Prefer separate commits per type instead of mixing `feat` and `refactor`.
-- **Naming** (clean code): no abbreviated identifiers (use `deltaTime`, `context`, `velocityX`, not `dt`, `ctx`, `vx`); use named constants instead of magic numbers and keep methods small and focused. Keep the names in this file in sync with `game.js`.
+- **Naming** (clean code): no abbreviated identifiers (use `deltaTime`, `context`, `velocityX`, not `dt`, `ctx`, `vx`); use named constants instead of magic numbers and keep methods small and focused. Keep the names in this file in sync with the code in `src/`.
