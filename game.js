@@ -60,8 +60,63 @@ class Bullet {
   }
 }
 
+// ── Power-up ──────────────────────────────────────────────────────────────────
+const TRIPLE_SHOT_DURATION = 10;           // s
+const TRIPLE_SHOT_SPREAD_ANGLE = 0.25;     // rad entre la bala central y las laterales
+const POWER_UP_DROP_PROBABILITY = 0.15;    // por asteroide destruido
+const POWER_UP_LIFETIME = 8;               // s antes de desaparecer si no se recoge
+const POWER_UP_RADIUS = 10;
+const POWER_UP_BLINK_THRESHOLD = 2;        // s finales en que parpadea
+const POWER_UP_BLINK_RATE = 8;
+const POWER_UP_DRIFT_SPEED = 20;
+const POWER_UP_COLOR = '#0ff';
+
+class PowerUp {
+  constructor(x, y) {
+    this.x = x;
+    this.y = y;
+    const direction = randomBetween(0, Math.PI * 2);
+    this.velocityX = Math.cos(direction) * POWER_UP_DRIFT_SPEED;
+    this.velocityY = Math.sin(direction) * POWER_UP_DRIFT_SPEED;
+    this.remainingLifetime = POWER_UP_LIFETIME;
+    this.radius = POWER_UP_RADIUS;
+    this.dead = false;
+  }
+
+  update(deltaTime) {
+    this.x = wrapAround(this.x + this.velocityX * deltaTime, CANVAS_WIDTH);
+    this.y = wrapAround(this.y + this.velocityY * deltaTime, CANVAS_HEIGHT);
+    this.remainingLifetime -= deltaTime;
+    if (this.remainingLifetime <= 0) this.dead = true;
+  }
+
+  isHiddenByBlink() {
+    return this.remainingLifetime < POWER_UP_BLINK_THRESHOLD
+      && Math.floor(this.remainingLifetime * POWER_UP_BLINK_RATE) % 2 === 0;
+  }
+
+  draw() {
+    if (this.isHiddenByBlink()) return;
+    context.save();
+    context.translate(this.x, this.y);
+    context.strokeStyle = POWER_UP_COLOR;
+    context.lineWidth = 1.5;
+    context.beginPath();
+    context.arc(0, 0, this.radius, 0, Math.PI * 2);
+    context.stroke();
+    // Tres trazos en abanico
+    context.beginPath();
+    for (const angle of [-TRIPLE_SHOT_SPREAD_ANGLE * 2, 0, TRIPLE_SHOT_SPREAD_ANGLE * 2]) {
+      context.moveTo(0, this.radius * 0.5);
+      context.lineTo(Math.sin(angle) * this.radius * 0.8, this.radius * 0.5 - Math.cos(angle) * this.radius);
+    }
+    context.stroke();
+    context.restore();
+  }
+}
+
 // ── Asteroide ─────────────────────────────────────────────────────────────────
-const ASTEROID_RADII  = [0, 16, 30, 50];   // por tamaño 1, 2, 3
+const ASTEROID_RADII = [0, 16, 30, 50];   // por tamaño 1, 2, 3
 const ASTEROID_SPEEDS = [0, 85, 55, 32];   // velocidad base por tamaño
 const ASTEROID_POINTS = [0, 100, 50, 20];  // puntos por tamaño
 
@@ -167,13 +222,19 @@ class Ship {
     this.thrusting      = false;
     this.invincibleTime = 3;
     this.shootCooldown  = 0;
+    this.tripleShotTime = 0;
     this.dead           = false;
   }
+
+  hasTripleShot() { return this.tripleShotTime > 0; }
+
+  activateTripleShot() { this.tripleShotTime = TRIPLE_SHOT_DURATION; }
 
   update(deltaTime) {
     if (this.dead) return;
     if (this.invincibleTime > 0) this.invincibleTime -= deltaTime;
     if (this.shootCooldown  > 0) this.shootCooldown  -= deltaTime;
+    if (this.tripleShotTime > 0) this.tripleShotTime -= deltaTime;
 
     if (heldKeys['ArrowLeft'])  this.angle -= SHIP_ROTATION_SPEED * deltaTime;
     if (heldKeys['ArrowRight']) this.angle += SHIP_ROTATION_SPEED * deltaTime;
@@ -195,7 +256,13 @@ class Ship {
     this.shootCooldown = 0.2;
     const muzzleX = this.x + Math.cos(this.angle) * SHIP_NOSE_OFFSET;
     const muzzleY = this.y + Math.sin(this.angle) * SHIP_NOSE_OFFSET;
-    return [new Bullet(muzzleX, muzzleY, this.angle)];
+    return this.createBullets(muzzleX, muzzleY);
+  }
+
+  createBullets(muzzleX, muzzleY) {
+    if (!this.hasTripleShot()) return [new Bullet(muzzleX, muzzleY, this.angle)];
+    return [-TRIPLE_SHOT_SPREAD_ANGLE, 0, TRIPLE_SHOT_SPREAD_ANGLE]
+      .map(offset => new Bullet(muzzleX, muzzleY, this.angle + offset));
   }
 
   draw() {
@@ -267,6 +334,8 @@ class Particle {
 
 // ── Estado del juego ──────────────────────────────────────────────────────────
 let ship, bullets, asteroids, particles;
+let powerUp;               // PowerUp | null
+let powerUpAvailable;      // true si puede aparecer en la vida actual
 let score, lives, level;
 let state;      // 'playing' | 'dead' | 'gameover'
 let respawnTimer;
@@ -288,6 +357,8 @@ function initGame() {
   bullets   = [];
   asteroids = [];
   particles = [];
+  powerUp = null;
+  powerUpAvailable = true;
   score = 0;
   lives = 3;
   level = 1;
@@ -299,8 +370,28 @@ function nextLevel() {
   level++;
   bullets   = [];
   particles = [];
+  powerUp = null;
+  const remainingTripleShotTime = ship.tripleShotTime;
   ship.reset();
+  ship.tripleShotTime = remainingTripleShotTime;
   spawnAsteroids(3 + level);
+}
+
+function trySpawnPowerUp(x, y) {
+  if (!powerUpAvailable || Math.random() >= POWER_UP_DROP_PROBABILITY) return;
+  powerUp = new PowerUp(x, y);
+  powerUpAvailable = false;
+}
+
+function updatePowerUp(deltaTime) {
+  if (!powerUp) return;
+  powerUp.update(deltaTime);
+  if (powerUp.dead) {
+    powerUp = null;
+  } else if (distanceBetween(ship, powerUp) < ship.radius + powerUp.radius) {
+    ship.activateTripleShot();
+    powerUp = null;
+  }
 }
 
 function explode(x, y, particleCount = 8) {
@@ -310,6 +401,8 @@ function explode(x, y, particleCount = 8) {
 function killShip() {
   explode(ship.x, ship.y, 14);
   ship.dead = true;
+  powerUp = null;
+  powerUpAvailable = true;
   lives--;
   if (lives <= 0) {
     state = 'gameover';
@@ -346,6 +439,7 @@ function update(deltaTime) {
   bullets.forEach(bullet => bullet.update(deltaTime));
   asteroids.forEach(asteroid => asteroid.update(deltaTime));
   particles.forEach(particle => particle.update(deltaTime));
+  updatePowerUp(deltaTime);
 
   bullets   = bullets.filter(bullet => !bullet.dead);
   particles = particles.filter(particle => !particle.dead);
@@ -359,6 +453,7 @@ function update(deltaTime) {
         asteroid.dead = true;
         score += ASTEROID_POINTS[asteroid.size];
         explode(asteroid.x, asteroid.y, asteroid.size * 5);
+        trySpawnPowerUp(asteroid.x, asteroid.y);
         spawnedFragments.push(...asteroid.split());
       }
     }
@@ -405,6 +500,12 @@ function drawHud() {
   context.textAlign = 'left';
   context.fillText(`SCORE  ${score}`, 14, 26);
 
+  if (ship.hasTripleShot()) {
+    context.fillStyle = POWER_UP_COLOR;
+    context.fillText(`TRIPLE  ${Math.ceil(ship.tripleShotTime)}s`, 14, 46);
+    context.fillStyle = '#fff';
+  }
+
   context.textAlign = 'center';
   context.fillText(`NIVEL ${level}`, CANVAS_WIDTH / 2, 26);
 
@@ -428,6 +529,7 @@ function draw() {
 
   particles.forEach(particle => particle.draw());
   asteroids.forEach(asteroid => asteroid.draw());
+  if (powerUp) powerUp.draw();
   bullets.forEach(bullet => bullet.draw());
   ship.draw();
 
