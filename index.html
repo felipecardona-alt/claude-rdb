@@ -16,6 +16,10 @@
     canvas {
       display: block;
       border: 1px solid #222;
+      /* Escala el canvas para que quepa completo (HUD incluido) en ventanas pequeñas */
+      width: min(100vw, calc(100vh * 4 / 3));
+      height: auto;
+      aspect-ratio: 4 / 3;
     }
   </style>
 </head>
@@ -31,9 +35,11 @@
   <script src="src/entities/ship.js"></script>
   <script src="src/entities/particle.js"></script>
   <script src="src/game/novaBomb.js"></script>
+  <script src="src/game/highScore.js"></script>
   <script src="src/game/state.js"></script>
   <script src="src/game/update.js"></script>
   <script src="src/ui/hud.js"></script>
+  <script src="src/ui/menu.js"></script>
   <script src="src/game/render.js"></script>
   <script src="src/main.js"></script>
 </body>

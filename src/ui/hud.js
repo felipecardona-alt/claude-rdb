@@ -44,6 +44,9 @@ function drawHud() {
 
   context.textAlign = 'center';
   context.fillText(`NIVEL ${level}`, CANVAS_WIDTH / 2, 26);
+  context.font = '12px monospace';
+  context.fillStyle = 'rgba(255,255,255,0.6)';
+  context.fillText(`MEJOR ${Math.max(highScore, score)}`, CANVAS_WIDTH / 2, 44);
 
   for (let index = 0; index < lives; index++)
     drawLifeIcon(CANVAS_WIDTH - 16 - index * 22, 18);

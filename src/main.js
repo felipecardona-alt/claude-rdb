@@ -10,5 +10,5 @@ function loop(timestamp) {
   requestAnimationFrame(loop);
 }
 
-initGame();
+showMenu();
 requestAnimationFrame(loop);

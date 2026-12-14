@@ -1,6 +1,12 @@
 'use strict';
 
 function update(deltaTime) {
+  if (state === 'menu') {
+    if (consumeJustPressed('Space')) initGame();
+    asteroids.forEach(asteroid => asteroid.update(deltaTime));
+    return;
+  }
+
   if (state === 'gameover') {
     if (consumeJustPressed('Space')) initGame();
     particles.forEach(particle => particle.update(deltaTime));

@@ -8,11 +8,16 @@ function draw() {
   asteroids.forEach(asteroid => asteroid.draw());
   if (powerUp) powerUp.draw();
   bullets.forEach(bullet => bullet.draw());
+
+  if (state === 'menu') {
+    drawMenu();
+    return;
+  }
+
   ship.draw();
   drawNovaFlash();
 
   drawHud();
 
-  if (state === 'gameover')
-    drawOverlay('GAME OVER', `PUNTAJE: ${score}   —   ESPACIO PARA REINICIAR`);
+  if (state === 'gameover') drawGameOverStats();
 }

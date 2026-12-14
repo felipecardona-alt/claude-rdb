@@ -4,7 +4,7 @@ let ship, bullets, asteroids, particles;
 let powerUp;               // PowerUp | null
 let powerUpAvailable;      // true si aún puede aparecer en el nivel actual
 let score, lives, level;
-let state;      // 'playing' | 'dead' | 'gameover'
+let state;      // 'menu' | 'playing' | 'dead' | 'gameover'
 let respawnTimer;
 
 function spawnAsteroids(count) {
@@ -32,6 +32,12 @@ function initGame() {
   level = 1;
   state = 'playing';
   spawnAsteroids(4);
+}
+
+// Prepara una partida de fondo y muestra la pantalla de inicio.
+function showMenu() {
+  initGame();
+  state = 'menu';
 }
 
 function nextLevel() {
@@ -90,6 +96,7 @@ function killShip() {
   ship.dead = true;
   lives--;
   if (lives <= 0) {
+    registerFinalScore(score);
     state = 'gameover';
   } else {
     state        = 'dead';
