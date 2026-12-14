@@ -135,7 +135,7 @@ class PowerUp {
 }
 
 // ── Asteroide ─────────────────────────────────────────────────────────────────
-const ASTEROID_RADII  = [0, 16, 30, 50];   // por tamaño 1, 2, 3
+const ASTEROID_RADII = [0, 16, 30, 50];   // por tamaño 1, 2, 3
 const ASTEROID_SPEEDS = [0, 85, 55, 32];   // velocidad base por tamaño
 const ASTEROID_POINTS = [0, 100, 50, 20];  // puntos por tamaño
 
@@ -241,10 +241,15 @@ class Ship {
     this.thrusting      = false;
     this.invincibleTime = 3;
     this.shootCooldown  = 0;
+    this.tripleShotTime = 0;
     this.shieldTime     = 0;
     this.shieldGraceTime = 0;
     this.dead           = false;
   }
+
+  hasTripleShot() { return this.tripleShotTime > 0; }
+
+  activateTripleShot() { this.tripleShotTime = TRIPLE_SHOT_DURATION; }
 
   hasShield() { return this.shieldTime > 0; }
 
@@ -273,6 +278,7 @@ class Ship {
     if (this.dead) return;
     if (this.invincibleTime > 0) this.invincibleTime -= deltaTime;
     if (this.shootCooldown  > 0) this.shootCooldown  -= deltaTime;
+    if (this.tripleShotTime > 0) this.tripleShotTime -= deltaTime;
     if (this.shieldTime     > 0) this.shieldTime     -= deltaTime;
     if (this.shieldGraceTime > 0) this.shieldGraceTime -= deltaTime;
 
@@ -296,7 +302,13 @@ class Ship {
     this.shootCooldown = 0.2;
     const muzzleX = this.x + Math.cos(this.angle) * SHIP_NOSE_OFFSET;
     const muzzleY = this.y + Math.sin(this.angle) * SHIP_NOSE_OFFSET;
-    return [new Bullet(muzzleX, muzzleY, this.angle)];
+    return this.createBullets(muzzleX, muzzleY);
+  }
+
+  createBullets(muzzleX, muzzleY) {
+    if (!this.hasTripleShot()) return [new Bullet(muzzleX, muzzleY, this.angle)];
+    return [-TRIPLE_SHOT_SPREAD_ANGLE, 0, TRIPLE_SHOT_SPREAD_ANGLE]
+      .map(offset => new Bullet(muzzleX, muzzleY, this.angle + offset));
   }
 
   draw() {
@@ -392,6 +404,8 @@ function initGame() {
   bullets   = [];
   asteroids = [];
   particles = [];
+  powerUp = null;
+  powerUpAvailable = true;
   score = 0;
   lives = 3;
   level = 1;
@@ -408,6 +422,7 @@ function nextLevel() {
   const remainingTripleShotTime = ship.tripleShotTime;
   const remainingShieldTime = ship.shieldTime;
   ship.reset();
+  ship.tripleShotTime = remainingTripleShotTime;
   ship.shieldTime = remainingShieldTime;
   spawnAsteroids(3 + level);
 }
@@ -478,6 +493,7 @@ function update(deltaTime) {
   bullets.forEach(bullet => bullet.update(deltaTime));
   asteroids.forEach(asteroid => asteroid.update(deltaTime));
   particles.forEach(particle => particle.update(deltaTime));
+  updatePowerUp(deltaTime);
 
   bullets   = bullets.filter(bullet => !bullet.dead);
   particles = particles.filter(particle => !particle.dead);
@@ -491,6 +507,7 @@ function update(deltaTime) {
         asteroid.dead = true;
         score += ASTEROID_POINTS[asteroid.size];
         explode(asteroid.x, asteroid.y, asteroid.size * 5);
+        trySpawnPowerUp(asteroid.x, asteroid.y);
         spawnedFragments.push(...asteroid.split());
       }
     }
@@ -577,6 +594,7 @@ function draw() {
 
   particles.forEach(particle => particle.draw());
   asteroids.forEach(asteroid => asteroid.draw());
+  if (powerUp) powerUp.draw();
   bullets.forEach(bullet => bullet.draw());
   ship.draw();
 
