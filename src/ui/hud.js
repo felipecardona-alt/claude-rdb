@@ -35,6 +35,10 @@ function drawHud() {
     context.fillStyle = POWER_UP_COLORS[type];
     context.fillText(`${label}  ${Math.ceil(remainingTime)}s`, 14, 46 + index * HUD_EFFECT_LINE_HEIGHT);
   });
+  if (novaBombStored) {
+    context.fillStyle = POWER_UP_COLORS.novaBomb;
+    context.fillText('NOVA [B]', 14, 46 + activeEffects.length * HUD_EFFECT_LINE_HEIGHT);
+  }
   context.fillStyle = '#fff';
 
   context.textAlign = 'center';

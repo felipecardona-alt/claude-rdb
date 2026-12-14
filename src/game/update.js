@@ -28,8 +28,9 @@ function update(deltaTime) {
   asteroids.forEach(asteroid => asteroid.update(asteroidDeltaTime));
   particles.forEach(particle => particle.update(deltaTime));
   updatePowerUp(deltaTime);
+  updateNovaBomb(deltaTime);
 
-  bullets   = bullets.filter(bullet => !bullet.dead);
+  bullets  = bullets.filter(bullet => !bullet.dead);
   particles = particles.filter(particle => !particle.dead);
 
   // Bala vs asteroide

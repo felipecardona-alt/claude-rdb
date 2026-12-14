@@ -9,6 +9,7 @@ function draw() {
   if (powerUp) powerUp.draw();
   bullets.forEach(bullet => bullet.draw());
   ship.draw();
+  drawNovaFlash();
 
   drawHud();
 

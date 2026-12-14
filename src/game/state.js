@@ -26,6 +26,7 @@ function initGame() {
   particles = [];
   powerUp = null;
   powerUpAvailable = true;
+  resetNovaBomb();
   score = 0;
   lives = 3;
   level = 1;
@@ -51,14 +52,18 @@ function nextLevel() {
 
 function trySpawnPowerUp(x, y) {
   if (!powerUpAvailable || Math.random() >= POWER_UP_DROP_PROBABILITY) return;
-  const types = Object.values(POWER_UP_TYPES);
-  powerUp = new PowerUp(x, y, types[randomIntBetween(0, types.length - 1)]);
+  const regularTypes = Object.values(POWER_UP_TYPES).filter(type => type !== POWER_UP_TYPES.NOVA_BOMB);
+  const type = Math.random() < NOVA_BOMB_DROP_SHARE
+    ? POWER_UP_TYPES.NOVA_BOMB
+    : regularTypes[randomIntBetween(0, regularTypes.length - 1)];
+  powerUp = new PowerUp(x, y, type);
   powerUpAvailable = false;
 }
 
 function applyPowerUp(type) {
   if (type === POWER_UP_TYPES.SHIELD) ship.activateShield();
   else if (type === POWER_UP_TYPES.SLOW_MOTION) ship.activateSlowMotion();
+  else if (type === POWER_UP_TYPES.NOVA_BOMB) storeNovaBomb();
   else ship.activateTripleShot();
 }
 

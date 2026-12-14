@@ -8,8 +8,8 @@ const POWER_UP_RADIUS = 10;
 const POWER_UP_BLINK_THRESHOLD = 2;        // s finales en que parpadea
 const POWER_UP_BLINK_RATE = 8;
 const POWER_UP_DRIFT_SPEED = 20;
-const POWER_UP_TYPES = { TRIPLE_SHOT: 'tripleShot', SHIELD: 'shield', SLOW_MOTION: 'slowMotion' };
-const POWER_UP_COLORS = { tripleShot: '#0ff', shield: '#4f8', slowMotion: '#fa0' };
+const POWER_UP_TYPES = { TRIPLE_SHOT: 'tripleShot', SHIELD: 'shield', SLOW_MOTION: 'slowMotion', NOVA_BOMB: 'novaBomb' };
+const POWER_UP_COLORS = { tripleShot: '#0ff', shield: '#4f8', slowMotion: '#fa0', novaBomb: '#f4f' };
 
 const SLOW_MOTION_DURATION = 6;                // s
 const SLOW_MOTION_ASTEROID_SPEED_FACTOR = 0.5; // velocidad de los asteroides
@@ -56,8 +56,21 @@ class PowerUp {
     context.stroke();
     if (this.type === POWER_UP_TYPES.SHIELD) this.drawShieldIcon();
     else if (this.type === POWER_UP_TYPES.SLOW_MOTION) this.drawSlowMotionIcon();
+    else if (this.type === POWER_UP_TYPES.NOVA_BOMB) this.drawNovaBombIcon();
     else this.drawTripleShotIcon();
     context.restore();
+  }
+
+  // Estallido de rayos
+  drawNovaBombIcon() {
+    const RAY_COUNT = 8;
+    context.beginPath();
+    for (let index = 0; index < RAY_COUNT; index++) {
+      const angle = (index / RAY_COUNT) * Math.PI * 2;
+      context.moveTo(Math.cos(angle) * this.radius * 0.25, Math.sin(angle) * this.radius * 0.25);
+      context.lineTo(Math.cos(angle) * this.radius * 0.75, Math.sin(angle) * this.radius * 0.75);
+    }
+    context.stroke();
   }
 
   // Círculo interior = escudo

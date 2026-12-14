@@ -17,7 +17,7 @@ Game logic is split into small, single-responsibility scripts under `src/`, load
 ```
 src/core/      canvas.js (canvas, context, size) · input.js · utils.js (math/random helpers)
 src/entities/  bullet.js · powerUp.js · asteroid.js · ship.js · particle.js  (one class per file, with its constants)
-src/game/      state.js (globals, initGame, nextLevel, power-up/explosion/death logic) · update.js · render.js
+src/game/      novaBomb.js (Nova Bomb stored power-up, key B) · state.js (globals, initGame, nextLevel, power-up/explosion/death logic) · update.js · render.js
 src/ui/        hud.js (HUD and overlays)
 src/main.js    game loop and startup
 ```
