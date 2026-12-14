@@ -30,8 +30,8 @@ Luego visita `http://localhost:3000`.
 
 | Tecla     | Acción     |
 | --------- | ---------- |
-| `←` `→`   | Rotar nave |
-| `↑`       | Propulsar  |
+| `←` `→` / `A` `D` | Rotar nave |
+| `↑` / `W`         | Propulsar  |
 | `Espacio` | Disparar   |
 
 ## Puntuación

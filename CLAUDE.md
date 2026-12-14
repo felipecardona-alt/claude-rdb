@@ -16,8 +16,8 @@ Game logic is split into small, single-responsibility scripts under `src/`, load
 
 ```
 src/core/      canvas.js (canvas, context, size) · input.js · utils.js (math/random helpers)
-src/entities/  bullet.js · powerUp.js · asteroid.js · ship.js · particle.js  (one class per file, with its constants)
-src/game/      novaBomb.js (Nova Bomb stored power-up, key B) · highScore.js (best score in localStorage) · state.js (globals, initGame, nextLevel, power-up/explosion/death logic) · update.js · render.js
+src/entities/  bullet.js · missile.js (Berserk explosive missile) · shockwave.js · transformationBubble.js (Berserk enter/exit animation) · powerUp.js · asteroid.js · ship.js · particle.js  (one class per file, with its constants)
+src/game/      berserk.js (Berserk mode constants, only drops with 1 life left) · missileBlast.js (missile area damage) · novaBomb.js (Nova Bomb stored power-up, key B) · highScore.js (best score in localStorage) · state.js (globals, initGame, nextLevel, power-up/explosion/death logic) · update.js · render.js
 src/ui/        hud.js (HUD and overlays) · menu.js (start screen and game-over stats)
 src/main.js    game loop and startup
 ```

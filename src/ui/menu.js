@@ -16,7 +16,7 @@ function drawMenu() {
   drawCenteredText('ASTEROIDS', CANVAS_HEIGHT / 2 - 80, MENU_TITLE_FONT, '#fff');
   drawCenteredText(`MEJOR PUNTAJE: ${highScore}`, CANVAS_HEIGHT / 2 - 10, 'bold 22px monospace', MENU_RECORD_COLOR);
   drawCenteredText('ESPACIO PARA JUGAR', CANVAS_HEIGHT / 2 + 40, MENU_TEXT_FONT, '#fff');
-  drawCenteredText('← → girar   ↑ impulso   ESPACIO disparar   B bomba nova',
+  drawCenteredText('← → / A D girar   ↑ / W impulso   ESPACIO disparar   B bomba nova',
     CANVAS_HEIGHT / 2 + 90, '14px monospace', MENU_MUTED_COLOR);
 }
 
