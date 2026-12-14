@@ -21,6 +21,19 @@
 </head>
 <body>
   <canvas id="canvas" width="800" height="600"></canvas>
-  <script src="game.js"></script>
+  <!-- Orden de carga: cada script depende de los anteriores (sin módulos, funciona con file://) -->
+  <script src="src/core/canvas.js"></script>
+  <script src="src/core/input.js"></script>
+  <script src="src/core/utils.js"></script>
+  <script src="src/entities/bullet.js"></script>
+  <script src="src/entities/powerUp.js"></script>
+  <script src="src/entities/asteroid.js"></script>
+  <script src="src/entities/ship.js"></script>
+  <script src="src/entities/particle.js"></script>
+  <script src="src/game/state.js"></script>
+  <script src="src/game/update.js"></script>
+  <script src="src/ui/hud.js"></script>
+  <script src="src/game/render.js"></script>
+  <script src="src/main.js"></script>
 </body>
 </html>

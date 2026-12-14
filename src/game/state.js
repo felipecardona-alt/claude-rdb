@@ -1,0 +1,90 @@
+'use strict';
+
+let ship, bullets, asteroids, particles;
+let powerUp;               // PowerUp | null
+let powerUpAvailable;      // true si aún puede aparecer en el nivel actual
+let score, lives, level;
+let state;      // 'playing' | 'dead' | 'gameover'
+let respawnTimer;
+
+function spawnAsteroids(count) {
+  const SAFE_DISTANCE_FROM_CENTER = 130;
+  for (let index = 0; index < count; index++) {
+    let x, y;
+    do {
+      x = randomBetween(0, CANVAS_WIDTH);
+      y = randomBetween(0, CANVAS_HEIGHT);
+    } while (Math.hypot(x - CANVAS_WIDTH / 2, y - CANVAS_HEIGHT / 2) < SAFE_DISTANCE_FROM_CENTER);
+    asteroids.push(new Asteroid(x, y, LARGE_ASTEROID_SIZE));
+  }
+}
+
+function initGame() {
+  ship      = new Ship();
+  bullets   = [];
+  asteroids = [];
+  particles = [];
+  powerUp = null;
+  powerUpAvailable = true;
+  score = 0;
+  lives = 3;
+  level = 1;
+  state = 'playing';
+  spawnAsteroids(4);
+}
+
+function nextLevel() {
+  level++;
+  bullets   = [];
+  particles = [];
+  powerUp = null;
+  powerUpAvailable = true;
+  const remainingTripleShotTime = ship.tripleShotTime;
+  const remainingShieldTime = ship.shieldTime;
+  const remainingSlowMotionTime = ship.slowMotionTime;
+  ship.reset();
+  ship.tripleShotTime = remainingTripleShotTime;
+  ship.shieldTime = remainingShieldTime;
+  ship.slowMotionTime = remainingSlowMotionTime;
+  spawnAsteroids(3 + level);
+}
+
+function trySpawnPowerUp(x, y) {
+  if (!powerUpAvailable || Math.random() >= POWER_UP_DROP_PROBABILITY) return;
+  const types = Object.values(POWER_UP_TYPES);
+  powerUp = new PowerUp(x, y, types[randomIntBetween(0, types.length - 1)]);
+  powerUpAvailable = false;
+}
+
+function applyPowerUp(type) {
+  if (type === POWER_UP_TYPES.SHIELD) ship.activateShield();
+  else if (type === POWER_UP_TYPES.SLOW_MOTION) ship.activateSlowMotion();
+  else ship.activateTripleShot();
+}
+
+function updatePowerUp(deltaTime) {
+  if (!powerUp) return;
+  powerUp.update(deltaTime);
+  if (powerUp.dead) {
+    powerUp = null;
+  } else if (distanceBetween(ship, powerUp) < ship.radius + powerUp.radius) {
+    applyPowerUp(powerUp.type);
+    powerUp = null;
+  }
+}
+
+function explode(x, y, particleCount = 8) {
+  for (let index = 0; index < particleCount; index++) particles.push(new Particle(x, y));
+}
+
+function killShip() {
+  explode(ship.x, ship.y, 14);
+  ship.dead = true;
+  lives--;
+  if (lives <= 0) {
+    state = 'gameover';
+  } else {
+    state        = 'dead';
+    respawnTimer = 2;
+  }
+}

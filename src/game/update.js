@@ -1,0 +1,69 @@
+'use strict';
+
+function update(deltaTime) {
+  if (state === 'gameover') {
+    if (consumeJustPressed('Space')) initGame();
+    particles.forEach(particle => particle.update(deltaTime));
+    particles = particles.filter(particle => !particle.dead);
+    return;
+  }
+
+  if (state === 'dead') {
+    respawnTimer -= deltaTime;
+    particles.forEach(particle => particle.update(deltaTime));
+    particles = particles.filter(particle => !particle.dead);
+    asteroids.forEach(asteroid => asteroid.update(deltaTime));
+    if (respawnTimer <= 0) { state = 'playing'; ship.reset(); }
+    return;
+  }
+
+  // Disparar
+  if (consumeJustPressed('Space')) {
+    bullets.push(...ship.tryShoot());
+  }
+
+  ship.update(deltaTime);
+  bullets.forEach(bullet => bullet.update(deltaTime));
+  const asteroidDeltaTime = ship.hasSlowMotion() ? deltaTime * SLOW_MOTION_ASTEROID_SPEED_FACTOR : deltaTime;
+  asteroids.forEach(asteroid => asteroid.update(asteroidDeltaTime));
+  particles.forEach(particle => particle.update(deltaTime));
+  updatePowerUp(deltaTime);
+
+  bullets   = bullets.filter(bullet => !bullet.dead);
+  particles = particles.filter(particle => !particle.dead);
+
+  // Bala vs asteroide
+  const spawnedFragments = [];
+  for (const bullet of bullets) {
+    for (const asteroid of asteroids) {
+      if (!asteroid.dead && !bullet.dead && distanceBetween(bullet, asteroid) < asteroid.radius) {
+        bullet.dead = true;
+        asteroid.dead = true;
+        score += ASTEROID_POINTS[asteroid.size];
+        explode(asteroid.x, asteroid.y, asteroid.size * 5);
+        trySpawnPowerUp(asteroid.x, asteroid.y);
+        spawnedFragments.push(...asteroid.split());
+      }
+    }
+  }
+  asteroids = asteroids.filter(asteroid => !asteroid.dead).concat(spawnedFragments);
+  bullets   = bullets.filter(bullet => !bullet.dead);
+
+  // Nave vs asteroide
+  if (ship.isVulnerable()) {
+    for (const asteroid of asteroids) {
+      if (distanceBetween(ship, asteroid) < ship.radius + asteroid.radius * 0.82) {
+        if (ship.hasShield()) {
+          ship.absorbHit();
+          explode(ship.x, ship.y, 6);
+        } else {
+          killShip();
+        }
+        break;
+      }
+    }
+  }
+
+  // Nivel completado
+  if (asteroids.length === 0) nextLevel();
+}
