@@ -69,8 +69,11 @@ const POWER_UP_RADIUS = 10;
 const POWER_UP_BLINK_THRESHOLD = 2;        // s finales en que parpadea
 const POWER_UP_BLINK_RATE = 8;
 const POWER_UP_DRIFT_SPEED = 20;
-const POWER_UP_TYPES = { TRIPLE_SHOT: 'tripleShot', SHIELD: 'shield' };
-const POWER_UP_COLORS = { tripleShot: '#0ff', shield: '#4f8' };
+const POWER_UP_TYPES = { TRIPLE_SHOT: 'tripleShot', SHIELD: 'shield', SLOW_MOTION: 'slowMotion' };
+const POWER_UP_COLORS = { tripleShot: '#0ff', shield: '#4f8', slowMotion: '#fa0' };
+
+const SLOW_MOTION_DURATION = 6;                // s
+const SLOW_MOTION_ASTEROID_SPEED_FACTOR = 0.5; // velocidad de los asteroides
 
 const SHIELD_DURATION = 5;                 // s
 const SHIELD_MARGIN = 9;                   // px entre la nave y el círculo de energía
@@ -112,15 +115,26 @@ class PowerUp {
     context.beginPath();
     context.arc(0, 0, this.radius, 0, Math.PI * 2);
     context.stroke();
-    if (this.type === POWER_UP_TYPES.SHIELD) {
-      // Círculo interior = escudo
-      context.beginPath();
-      context.arc(0, 0, this.radius * 0.5, 0, Math.PI * 2);
-      context.stroke();
-    } else {
-      this.drawTripleShotIcon();
-    }
+    if (this.type === POWER_UP_TYPES.SHIELD) this.drawShieldIcon();
+    else if (this.type === POWER_UP_TYPES.SLOW_MOTION) this.drawSlowMotionIcon();
+    else this.drawTripleShotIcon();
     context.restore();
+  }
+
+  // Círculo interior = escudo
+  drawShieldIcon() {
+    context.beginPath();
+    context.arc(0, 0, this.radius * 0.5, 0, Math.PI * 2);
+    context.stroke();
+  }
+
+  // Manecillas de reloj
+  drawSlowMotionIcon() {
+    context.beginPath();
+    context.moveTo(0, -this.radius * 0.6);
+    context.lineTo(0, 0);
+    context.lineTo(this.radius * 0.45, 0);
+    context.stroke();
   }
 
   // Tres trazos en abanico
@@ -243,6 +257,7 @@ class Ship {
     this.shootCooldown  = 0;
     this.tripleShotTime = 0;
     this.shieldTime     = 0;
+    this.slowMotionTime = 0;
     this.shieldGraceTime = 0;
     this.dead           = false;
   }
@@ -250,6 +265,10 @@ class Ship {
   hasTripleShot() { return this.tripleShotTime > 0; }
 
   activateTripleShot() { this.tripleShotTime = TRIPLE_SHOT_DURATION; }
+
+  hasSlowMotion() { return this.slowMotionTime > 0; }
+
+  activateSlowMotion() { this.slowMotionTime = SLOW_MOTION_DURATION; }
 
   hasShield() { return this.shieldTime > 0; }
 
@@ -280,6 +299,7 @@ class Ship {
     if (this.shootCooldown  > 0) this.shootCooldown  -= deltaTime;
     if (this.tripleShotTime > 0) this.tripleShotTime -= deltaTime;
     if (this.shieldTime     > 0) this.shieldTime     -= deltaTime;
+    if (this.slowMotionTime > 0) this.slowMotionTime -= deltaTime;
     if (this.shieldGraceTime > 0) this.shieldGraceTime -= deltaTime;
 
     if (heldKeys['ArrowLeft'])  this.angle -= SHIP_ROTATION_SPEED * deltaTime;
@@ -421,9 +441,11 @@ function nextLevel() {
   powerUpAvailable = true;
   const remainingTripleShotTime = ship.tripleShotTime;
   const remainingShieldTime = ship.shieldTime;
+  const remainingSlowMotionTime = ship.slowMotionTime;
   ship.reset();
   ship.tripleShotTime = remainingTripleShotTime;
   ship.shieldTime = remainingShieldTime;
+  ship.slowMotionTime = remainingSlowMotionTime;
   spawnAsteroids(3 + level);
 }
 
@@ -436,6 +458,7 @@ function trySpawnPowerUp(x, y) {
 
 function applyPowerUp(type) {
   if (type === POWER_UP_TYPES.SHIELD) ship.activateShield();
+  else if (type === POWER_UP_TYPES.SLOW_MOTION) ship.activateSlowMotion();
   else ship.activateTripleShot();
 }
 
@@ -491,7 +514,8 @@ function update(deltaTime) {
 
   ship.update(deltaTime);
   bullets.forEach(bullet => bullet.update(deltaTime));
-  asteroids.forEach(asteroid => asteroid.update(deltaTime));
+  const asteroidDeltaTime = ship.hasSlowMotion() ? deltaTime * SLOW_MOTION_ASTEROID_SPEED_FACTOR : deltaTime;
+  asteroids.forEach(asteroid => asteroid.update(asteroidDeltaTime));
   particles.forEach(particle => particle.update(deltaTime));
   updatePowerUp(deltaTime);
 
@@ -552,6 +576,8 @@ function drawLifeIcon(x, y) {
   context.restore();
 }
 
+const HUD_EFFECT_LINE_HEIGHT = 20;
+
 function drawHud() {
   context.fillStyle = '#fff';
   context.font = '15px monospace';
@@ -559,17 +585,16 @@ function drawHud() {
   context.textAlign = 'left';
   context.fillText(`SCORE  ${score}`, 14, 26);
 
-  if (ship.hasTripleShot()) {
-    context.fillStyle = POWER_UP_COLORS.tripleShot;
-    context.fillText(`TRIPLE  ${Math.ceil(ship.tripleShotTime)}s`, 14, 46);
-    context.fillStyle = '#fff';
-  }
-
-  if (ship.hasShield()) {
-    context.fillStyle = POWER_UP_COLORS.shield;
-    context.fillText(`ESCUDO  ${Math.ceil(ship.shieldTime)}s`, 14, ship.hasTripleShot() ? 66 : 46);
-    context.fillStyle = '#fff';
-  }
+  const activeEffects = [
+    ['TRIPLE', 'tripleShot', ship.tripleShotTime],
+    ['ESCUDO', 'shield', ship.shieldTime],
+    ['LENTO',  'slowMotion', ship.slowMotionTime],
+  ].filter(([, , remainingTime]) => remainingTime > 0);
+  activeEffects.forEach(([label, type, remainingTime], index) => {
+    context.fillStyle = POWER_UP_COLORS[type];
+    context.fillText(`${label}  ${Math.ceil(remainingTime)}s`, 14, 46 + index * HUD_EFFECT_LINE_HEIGHT);
+  });
+  context.fillStyle = '#fff';
 
   context.textAlign = 'center';
   context.fillText(`NIVEL ${level}`, CANVAS_WIDTH / 2, 26);
