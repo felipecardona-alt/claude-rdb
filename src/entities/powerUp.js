@@ -8,8 +8,8 @@ const POWER_UP_RADIUS = 10;
 const POWER_UP_BLINK_THRESHOLD = 2;        // s finales en que parpadea
 const POWER_UP_BLINK_RATE = 8;
 const POWER_UP_DRIFT_SPEED = 20;
-const POWER_UP_TYPES = { TRIPLE_SHOT: 'tripleShot', SHIELD: 'shield', SLOW_MOTION: 'slowMotion', NOVA_BOMB: 'novaBomb', HYPER_THRUST: 'hyperThrust' };
-const POWER_UP_COLORS = { tripleShot: '#0ff', shield: '#4f8', slowMotion: '#fa0', novaBomb: '#f4f', hyperThrust: '#f55' };
+const POWER_UP_TYPES = { TRIPLE_SHOT: 'tripleShot', SHIELD: 'shield', SLOW_MOTION: 'slowMotion', NOVA_BOMB: 'novaBomb', HYPER_THRUST: 'hyperThrust', BERSERK: 'berserk' };
+const POWER_UP_COLORS = { tripleShot: '#0ff', shield: '#4f8', slowMotion: '#fa0', novaBomb: '#f4f', hyperThrust: '#f55', berserk: '#48f' };
 
 const SLOW_MOTION_DURATION = 6;                // s
 const SLOW_MOTION_ASTEROID_SPEED_FACTOR = 0.5; // velocidad de los asteroides
@@ -61,8 +61,19 @@ class PowerUp {
     else if (this.type === POWER_UP_TYPES.SLOW_MOTION) this.drawSlowMotionIcon();
     else if (this.type === POWER_UP_TYPES.NOVA_BOMB) this.drawNovaBombIcon();
     else if (this.type === POWER_UP_TYPES.HYPER_THRUST) this.drawHyperThrustIcon();
+    else if (this.type === POWER_UP_TYPES.BERSERK) this.drawBerserkIcon();
     else this.drawTripleShotIcon();
     context.restore();
+  }
+
+  // Rayo
+  drawBerserkIcon() {
+    context.beginPath();
+    context.moveTo(this.radius * 0.2, -this.radius * 0.65);
+    context.lineTo(-this.radius * 0.35, this.radius * 0.1);
+    context.lineTo(this.radius * 0.1, this.radius * 0.1);
+    context.lineTo(-this.radius * 0.2, this.radius * 0.65);
+    context.stroke();
   }
 
   // Doble chevron hacia arriba

@@ -43,13 +43,13 @@ function update(deltaTime) {
   const spawnedFragments = [];
   for (const bullet of bullets) {
     for (const asteroid of asteroids) {
-      if (!asteroid.dead && !bullet.dead && distanceBetween(bullet, asteroid) < asteroid.radius) {
+      if (!asteroid.dead && !bullet.dead && distanceBetween(bullet, asteroid) < asteroid.radius + bullet.radius) {
         bullet.dead = true;
-        asteroid.dead = true;
-        score += ASTEROID_POINTS[asteroid.size];
-        explode(asteroid.x, asteroid.y, asteroid.size * 5);
-        trySpawnPowerUp(asteroid.x, asteroid.y);
-        spawnedFragments.push(...asteroid.split());
+        const destroyedAsteroids = bullet.blastRadius ? asteroidsInBlast(bullet) : [asteroid];
+        if (bullet.blastRadius) showMissileBlast(bullet);
+        for (const destroyedAsteroid of destroyedAsteroids) {
+          spawnedFragments.push(...destroyAsteroid(destroyedAsteroid));
+        }
       }
     }
   }

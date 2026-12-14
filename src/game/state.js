@@ -50,7 +50,9 @@ function nextLevel() {
   const remainingShieldTime = ship.shieldTime;
   const remainingSlowMotionTime = ship.slowMotionTime;
   const remainingHyperThrustTime = ship.hyperThrustTime;
+  const remainingBerserkTime = ship.berserkTime;
   ship.reset();
+  ship.berserkTime = remainingBerserkTime;
   ship.hyperThrustTime = remainingHyperThrustTime;
   ship.tripleShotTime = remainingTripleShotTime;
   ship.shieldTime = remainingShieldTime;
@@ -60,12 +62,17 @@ function nextLevel() {
 
 function trySpawnPowerUp(x, y) {
   if (!powerUpAvailable || Math.random() >= POWER_UP_DROP_PROBABILITY) return;
-  const regularTypes = Object.values(POWER_UP_TYPES).filter(type => type !== POWER_UP_TYPES.NOVA_BOMB);
-  const type = Math.random() < NOVA_BOMB_DROP_SHARE
-    ? POWER_UP_TYPES.NOVA_BOMB
-    : regularTypes[randomIntBetween(0, regularTypes.length - 1)];
-  powerUp = new PowerUp(x, y, type);
+  powerUp = new PowerUp(x, y, pickPowerUpType());
   powerUpAvailable = false;
+}
+
+// Nova Bomb y Berserk son escasos; Berserk solo sale cuando queda una vida
+function pickPowerUpType() {
+  if (canBerserkAppear() && Math.random() < BERSERK_DROP_SHARE) return POWER_UP_TYPES.BERSERK;
+  if (Math.random() < NOVA_BOMB_DROP_SHARE) return POWER_UP_TYPES.NOVA_BOMB;
+  const rareTypes = [POWER_UP_TYPES.NOVA_BOMB, POWER_UP_TYPES.BERSERK];
+  const regularTypes = Object.values(POWER_UP_TYPES).filter(type => !rareTypes.includes(type));
+  return regularTypes[randomIntBetween(0, regularTypes.length - 1)];
 }
 
 function applyPowerUp(type) {
@@ -73,6 +80,7 @@ function applyPowerUp(type) {
   else if (type === POWER_UP_TYPES.SLOW_MOTION) ship.activateSlowMotion();
   else if (type === POWER_UP_TYPES.HYPER_THRUST) ship.activateHyperThrust();
   else if (type === POWER_UP_TYPES.NOVA_BOMB) storeNovaBomb();
+  else if (type === POWER_UP_TYPES.BERSERK) ship.activateBerserk();
   else ship.activateTripleShot();
 }
 
@@ -89,6 +97,15 @@ function updatePowerUp(deltaTime) {
 
 function explode(x, y, particleCount = 8) {
   for (let index = 0; index < particleCount; index++) particles.push(new Particle(x, y));
+}
+
+// Destruye un asteroide: puntos, explosión, posible power-up. Devuelve sus fragmentos.
+function destroyAsteroid(asteroid) {
+  asteroid.dead = true;
+  score += ASTEROID_POINTS[asteroid.size];
+  explode(asteroid.x, asteroid.y, asteroid.size * 5);
+  trySpawnPowerUp(asteroid.x, asteroid.y);
+  return asteroid.split();
 }
 
 function killShip() {
