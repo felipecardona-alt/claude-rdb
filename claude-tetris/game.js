@@ -13,6 +13,11 @@ const COLORS = [
   '#e57373', // Z - red
   '#90caf9', // J - pale blue
   '#ffb74d', // L - orange
+  '#f06292', // + - pink
+  '#4db6ac', // U - teal
+  '#aed581', // Y - lime
+  '#fff176', // 1x1 - light yellow
+  '#b0bec5', // hollow 3x3 - grey
 ];
 
 const PIECES = [
@@ -24,7 +29,20 @@ const PIECES = [
   [[5,5,0],[0,5,5],[0,0,0]],                  // Z
   [[6,0,0],[6,6,6],[0,0,0]],                  // J
   [[0,0,7],[7,7,7],[0,0,0]],                  // L
+  [[0,8,0],[8,8,8],[0,8,0]],                  // + (pentomino)
+  [[9,0,9],[9,9,9],[0,0,0]],                  // U (pentomino)
+  [[0,10,0,0],[10,10,10,10],[0,0,0,0],[0,0,0,0]], // Y (pentomino)
+  [[11]],                                      // 1x1 (single)
+  [[12,12,12],[12,0,12],[12,12,12]],          // 3x3 hueca (reto)
 ];
+
+const STANDARD_TYPES = [1, 2, 3, 4, 5, 6, 7];
+const PENTOMINO_TYPES = [8, 9, 10];
+const SINGLE_TYPE = 11;
+const HOLLOW_TYPE = 12;
+const PENTOMINO_CHANCE = 0.1;
+const HOLLOW_CHANCE = 0.03;
+const TETRIS_LINES = 4;
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
 
@@ -68,14 +86,29 @@ let savedTheme = 'dark';
 try { savedTheme = localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark'; } catch (error) {}
 applyTheme(savedTheme);
 
-let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, singleRewardPending;
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
 }
 
+function pickRandom(types) {
+  return types[Math.floor(Math.random() * types.length)];
+}
+
+function chooseNextType() {
+  if (singleRewardPending) {
+    singleRewardPending = false;
+    return SINGLE_TYPE;
+  }
+  const roll = Math.random();
+  if (roll < HOLLOW_CHANCE) return HOLLOW_TYPE;
+  if (roll < HOLLOW_CHANCE + PENTOMINO_CHANCE) return pickRandom(PENTOMINO_TYPES);
+  return pickRandom(STANDARD_TYPES);
+}
+
 function randomPiece() {
-  const type = Math.floor(Math.random() * 7) + 1;
+  const type = chooseNextType();
   const shape = PIECES[type].map(row => [...row]);
   return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
 }
@@ -131,6 +164,7 @@ function clearLines() {
       r++;
     }
   }
+  if (cleared === TETRIS_LINES) singleRewardPending = true;
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
@@ -249,6 +283,7 @@ function drawNext() {
 function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
+  draw();
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
@@ -278,6 +313,8 @@ function loop(ts) {
       current.y++;
     } else {
       lockPiece();
+      // lockPiece -> spawn may have ended the game; don't schedule another frame
+      if (gameOver) return;
     }
   }
   draw();
@@ -293,6 +330,7 @@ function init() {
   gameOver = false;
   dropInterval = 1000;
   dropAccum = 0;
+  singleRewardPending = false;
   lastTime = performance.now();
   next = randomPiece();
   spawn();
