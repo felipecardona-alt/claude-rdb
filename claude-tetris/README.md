@@ -42,7 +42,23 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Piezas especiales**: cada 5 líneas aparece una pieza de 1×1 con un efecto que se activa al aterrizar (ver tabla abajo).
 - **Toggle de tema** oscuro (por defecto) / claro, con la preferencia guardada en `localStorage`.
+
+### Piezas especiales
+
+Cada `SPECIAL_PIECE_LINES_INTERVAL` (5) líneas, la siguiente pieza es especial. El panel **SPECIAL** muestra cuántas líneas faltan. La pieza no se fija en el tablero: aplica su efecto donde aterriza y desaparece.
+
+| Pieza | Efecto |
+| ----- | ------ |
+| 💣 Bomba | Destruye el área 3×3 centrada en la celda de aterrizaje |
+| ↔ / ↕ Rayo | Limpia la fila (↔) o la columna (↕) completa donde aterriza |
+| 🎨 Tinte | Convierte en comodines (★) todos los bloques del color sobre el que cae (o del color más frecuente si cae al suelo) |
+| ⬇ Gravedad | Compacta los huecos: los bloques de cada columna caen hasta el fondo |
+| ❄ Congelar | Pausa la caída automática durante 5 s (aún puedes mover y soltar la pieza) |
+
+- **Comodín (★)**: cada comodín cubre un hueco vacío de su fila para completar la línea.
+- Bomba y Rayo dan `10 × nivel` puntos por bloque destruido.
 
 ---
 

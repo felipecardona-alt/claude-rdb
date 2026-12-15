@@ -18,6 +18,13 @@ const COLORS = [
   '#aed581', // Y - lime
   '#fff176', // 1x1 - light yellow
   '#b0bec5', // hollow 3x3 - grey
+  '#d32f2f', // bomb - dark red
+  '#fbc02d', // lightning (row) - amber
+  '#fbc02d', // lightning (column) - amber
+  '#ab47bc', // tint - violet
+  '#8d6e63', // gravity - brown
+  '#80deea', // freeze - ice blue
+  '#fafafa', // wildcard - white
 ];
 
 const PIECES = [
@@ -34,15 +41,55 @@ const PIECES = [
   [[0,10,0,0],[10,10,10,10],[0,0,0,0],[0,0,0,0]], // Y (pentomino)
   [[11]],                                      // 1x1 (single)
   [[12,12,12],[12,0,12],[12,12,12]],          // 3x3 hueca (reto)
+  [[13]],                                      // bomba
+  [[14]],                                      // rayo (fila)
+  [[15]],                                      // rayo (columna)
+  [[16]],                                      // tinte
+  [[17]],                                      // gravedad
+  [[18]],                                      // congelar
 ];
 
 const STANDARD_TYPES = [1, 2, 3, 4, 5, 6, 7];
 const PENTOMINO_TYPES = [8, 9, 10];
 const SINGLE_TYPE = 11;
 const HOLLOW_TYPE = 12;
+const BOMB_TYPE = 13;
+const LIGHTNING_ROW_TYPE = 14;
+const LIGHTNING_COLUMN_TYPE = 15;
+const TINT_TYPE = 16;
+const GRAVITY_TYPE = 17;
+const FREEZE_TYPE = 18;
+const WILDCARD_TYPE = 19;
+const LAST_REGULAR_TYPE = HOLLOW_TYPE;
 const PENTOMINO_CHANCE = 0.1;
 const HOLLOW_CHANCE = 0.03;
 const TETRIS_LINES = 4;
+
+// Cada grupo es un efecto; el rayo tiene dos orientaciones dentro de su grupo.
+const SPECIAL_EFFECT_GROUPS = [
+  [BOMB_TYPE],
+  [LIGHTNING_ROW_TYPE, LIGHTNING_COLUMN_TYPE],
+  [TINT_TYPE],
+  [GRAVITY_TYPE],
+  [FREEZE_TYPE],
+];
+const SPECIAL_PIECE_LINES_INTERVAL = 5;
+const BOMB_RADIUS = 1;
+const FREEZE_DURATION_MILLISECONDS = 5000;
+const MILLISECONDS_PER_SECOND = 1000;
+const DESTROYED_BLOCK_POINTS = 10;
+
+const BLOCK_GLYPHS = {
+  [BOMB_TYPE]: '💣',
+  [LIGHTNING_ROW_TYPE]: '↔',
+  [LIGHTNING_COLUMN_TYPE]: '↕',
+  [TINT_TYPE]: '🎨',
+  [GRAVITY_TYPE]: '⬇',
+  [FREEZE_TYPE]: '❄',
+  [WILDCARD_TYPE]: '★',
+};
+const GLYPH_SIZE_RATIO = 0.6;
+const FREEZE_TINT_COLOR = 'rgba(128, 222, 234, 0.15)';
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
 
@@ -57,6 +104,7 @@ const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
+const specialStatusEl = document.getElementById('special-status');
 
 const THEME_KEY = 'tetris-theme';
 const themeToggle = document.getElementById('theme-toggle');
@@ -87,6 +135,7 @@ try { savedTheme = localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark
 applyTheme(savedTheme);
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, singleRewardPending;
+let specialPiecePending, nextSpecialPieceAtLines, freezeRemainingMilliseconds;
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -100,6 +149,10 @@ function chooseNextType() {
   if (singleRewardPending) {
     singleRewardPending = false;
     return SINGLE_TYPE;
+  }
+  if (specialPiecePending) {
+    specialPiecePending = false;
+    return pickRandom(pickRandom(SPECIAL_EFFECT_GROUPS));
   }
   const roll = Math.random();
   if (roll < HOLLOW_CHANCE) return HOLLOW_TYPE;
@@ -154,10 +207,127 @@ function merge() {
         board[current.y + r][current.x + c] = current.shape[r][c];
 }
 
+function isSpecialType(type) {
+  return type > LAST_REGULAR_TYPE && type < WILDCARD_TYPE;
+}
+
+function isRegularBlock(cellValue) {
+  return cellValue > 0 && cellValue <= LAST_REGULAR_TYPE;
+}
+
+// Cada comodín cubre un hueco vacío de su propia fila.
+function isRowComplete(row) {
+  let emptyCells = 0;
+  let wildcards = 0;
+  for (const cellValue of row) {
+    if (cellValue === 0) emptyCells++;
+    else if (cellValue === WILDCARD_TYPE) wildcards++;
+  }
+  return emptyCells <= wildcards;
+}
+
+function addDestroyedBlocksScore(destroyedBlocks) {
+  score += destroyedBlocks * DESTROYED_BLOCK_POINTS * level;
+}
+
+function destroyCell(row, column) {
+  const isInsideBoard = row >= 0 && row < ROWS && column >= 0 && column < COLS;
+  if (!isInsideBoard || board[row][column] === 0) return 0;
+  board[row][column] = 0;
+  return 1;
+}
+
+function explodeBomb(centerRow, centerColumn) {
+  let destroyedBlocks = 0;
+  for (let rowOffset = -BOMB_RADIUS; rowOffset <= BOMB_RADIUS; rowOffset++)
+    for (let columnOffset = -BOMB_RADIUS; columnOffset <= BOMB_RADIUS; columnOffset++)
+      destroyedBlocks += destroyCell(centerRow + rowOffset, centerColumn + columnOffset);
+  return destroyedBlocks;
+}
+
+function strikeRow(targetRow) {
+  let destroyedBlocks = 0;
+  for (let column = 0; column < COLS; column++) destroyedBlocks += destroyCell(targetRow, column);
+  return destroyedBlocks;
+}
+
+function strikeColumn(targetColumn) {
+  let destroyedBlocks = 0;
+  for (let row = 0; row < ROWS; row++) destroyedBlocks += destroyCell(row, targetColumn);
+  return destroyedBlocks;
+}
+
+function findMostFrequentRegularColor() {
+  const countByColor = {};
+  let mostFrequentColor = 0;
+  for (const row of board) {
+    for (const cellValue of row) {
+      if (!isRegularBlock(cellValue)) continue;
+      countByColor[cellValue] = (countByColor[cellValue] || 0) + 1;
+      if (countByColor[cellValue] > (countByColor[mostFrequentColor] || 0)) mostFrequentColor = cellValue;
+    }
+  }
+  return mostFrequentColor;
+}
+
+// Tiñe el color del bloque sobre el que aterriza; si cae al suelo, el color más frecuente.
+function turnColorIntoWildcards(landingRow, landingColumn) {
+  const blockBelow = landingRow + 1 < ROWS ? board[landingRow + 1][landingColumn] : 0;
+  const targetColor = isRegularBlock(blockBelow) ? blockBelow : findMostFrequentRegularColor();
+  if (!targetColor) return;
+  for (const row of board)
+    for (let column = 0; column < COLS; column++)
+      if (row[column] === targetColor) row[column] = WILDCARD_TYPE;
+}
+
+function compactColumnsDownward() {
+  for (let column = 0; column < COLS; column++) {
+    let writeRow = ROWS - 1;
+    for (let row = ROWS - 1; row >= 0; row--) {
+      const cellValue = board[row][column];
+      if (cellValue === 0) continue;
+      board[row][column] = 0;
+      board[writeRow][column] = cellValue;
+      writeRow--;
+    }
+  }
+}
+
+function applySpecialEffect(piece) {
+  const landingRow = piece.y;
+  const landingColumn = piece.x;
+  switch (piece.type) {
+    case BOMB_TYPE:
+      addDestroyedBlocksScore(explodeBomb(landingRow, landingColumn));
+      break;
+    case LIGHTNING_ROW_TYPE:
+      addDestroyedBlocksScore(strikeRow(landingRow));
+      break;
+    case LIGHTNING_COLUMN_TYPE:
+      addDestroyedBlocksScore(strikeColumn(landingColumn));
+      break;
+    case TINT_TYPE:
+      turnColorIntoWildcards(landingRow, landingColumn);
+      break;
+    case GRAVITY_TYPE:
+      compactColumnsDownward();
+      break;
+    case FREEZE_TYPE:
+      freezeRemainingMilliseconds = FREEZE_DURATION_MILLISECONDS;
+      break;
+  }
+}
+
+function scheduleSpecialPiece() {
+  if (lines < nextSpecialPieceAtLines) return;
+  specialPiecePending = true;
+  while (nextSpecialPieceAtLines <= lines) nextSpecialPieceAtLines += SPECIAL_PIECE_LINES_INTERVAL;
+}
+
 function clearLines() {
   let cleared = 0;
   for (let r = ROWS - 1; r >= 0; r--) {
-    if (board[r].every(v => v !== 0)) {
+    if (isRowComplete(board[r])) {
       board.splice(r, 1);
       board.unshift(new Array(COLS).fill(0));
       cleared++;
@@ -170,6 +340,7 @@ function clearLines() {
     score += (LINE_SCORES[cleared] || 0) * level;
     level = Math.floor(lines / 10) + 1;
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+    scheduleSpecialPiece();
     updateHUD();
   }
 }
@@ -198,8 +369,10 @@ function softDrop() {
 }
 
 function lockPiece() {
-  merge();
+  if (isSpecialType(current.type)) applySpecialEffect(current);
+  else merge();
   clearLines();
+  updateHUD();
   spawn();
 }
 
@@ -216,6 +389,7 @@ function updateHUD() {
   scoreEl.textContent = score.toLocaleString();
   linesEl.textContent = lines;
   levelEl.textContent = level;
+  updateSpecialStatus();
 }
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
@@ -227,7 +401,30 @@ function drawBlock(context, x, y, colorIndex, size, alpha) {
   // highlight
   context.fillStyle = 'rgba(255,255,255,0.12)';
   context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+  drawBlockGlyph(context, x, y, colorIndex, size);
   context.globalAlpha = 1;
+}
+
+function drawBlockGlyph(context, x, y, colorIndex, size) {
+  const glyph = BLOCK_GLYPHS[colorIndex];
+  if (!glyph) return;
+  context.font = `${Math.floor(size * GLYPH_SIZE_RATIO)}px sans-serif`;
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillStyle = '#1a1a25';
+  context.fillText(glyph, x * size + size / 2, y * size + size / 2 + 1);
+}
+
+function updateSpecialStatus() {
+  let statusText;
+  if (freezeRemainingMilliseconds > 0) {
+    statusText = `❄ Congelado ${Math.ceil(freezeRemainingMilliseconds / MILLISECONDS_PER_SECOND)}s`;
+  } else if (specialPiecePending) {
+    statusText = '★ Especial en camino';
+  } else {
+    statusText = `Especial en ${nextSpecialPieceAtLines - lines} líneas`;
+  }
+  if (specialStatusEl.textContent !== statusText) specialStatusEl.textContent = statusText;
 }
 
 function drawGrid() {
@@ -267,6 +464,11 @@ function draw() {
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
       drawBlock(ctx, current.x + c, current.y + r, current.shape[r][c], BLOCK);
+
+  if (freezeRemainingMilliseconds > 0) {
+    ctx.fillStyle = FREEZE_TINT_COLOR;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
 }
 
 function drawNext() {
@@ -306,7 +508,12 @@ function togglePause() {
 function loop(ts) {
   const dt = ts - lastTime;
   lastTime = ts;
-  dropAccum += dt;
+  if (freezeRemainingMilliseconds > 0) {
+    freezeRemainingMilliseconds = Math.max(0, freezeRemainingMilliseconds - dt);
+    updateSpecialStatus();
+  } else {
+    dropAccum += dt;
+  }
   if (dropAccum >= dropInterval) {
     dropAccum = 0;
     if (!collide(current.shape, current.x, current.y + 1)) {
@@ -331,6 +538,9 @@ function init() {
   dropInterval = 1000;
   dropAccum = 0;
   singleRewardPending = false;
+  specialPiecePending = false;
+  nextSpecialPieceAtLines = SPECIAL_PIECE_LINES_INTERVAL;
+  freezeRemainingMilliseconds = 0;
   lastTime = performance.now();
   next = randomPiece();
   spawn();
