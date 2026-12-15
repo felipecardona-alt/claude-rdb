@@ -25,6 +25,7 @@ const COLORS = [
   '#8d6e63', // gravity - brown
   '#80deea', // freeze - ice blue
   '#fafafa', // wildcard - white
+  '#78909c', // garbage - slate
 ];
 
 const PIECES = [
@@ -60,6 +61,7 @@ const TINT_TYPE = 16;
 const GRAVITY_TYPE = 17;
 const FREEZE_TYPE = 18;
 const WILDCARD_TYPE = 19;
+const GARBAGE_TYPE = 20;
 const LAST_REGULAR_TYPE = HOLLOW_TYPE;
 const PENTOMINO_CHANCE = 0.1;
 const HOLLOW_CHANCE = 0.03;
@@ -105,6 +107,10 @@ const MIN_COMBO_TO_ANNOUNCE = 2;
 const ANNOUNCEMENT_DURATION_MILLISECONDS = 1600;
 const ANNOUNCEMENT_RISE_PIXELS = 40;
 const ANNOUNCEMENT_LINE_HEIGHT = 34;
+const ANNOUNCEMENT_FONT_SIZE = 24;
+const ANNOUNCEMENT_HORIZONTAL_MARGIN = 20;
+const LEVEL_INTRO_DURATION_MILLISECONDS = 4000;
+const LEVEL_INTRO_FONT_SIZE = 14;
 const ANNOUNCEMENT_BASE_Y = 200;
 const FLASH_DURATION_MILLISECONDS = 350;
 const PERFECT_CLEAR_FLASH_DURATION_MILLISECONDS = 900;
@@ -114,6 +120,87 @@ const T_SPIN_COLOR = '#ba68c8';
 const BACK_TO_BACK_COLOR = '#4dd0e1';
 const PERFECT_CLEAR_COLOR = '#fff176';
 const LINE_CLEAR_COLOR = '#ffffff';
+
+// ---- Modo Desafío: niveles con objetivos y modificadores específicos ----
+const CLASSIC_MODE = 'classic';
+const CHALLENGE_MODE = 'challenge';
+const OBJECTIVE_CLEAR_LINES = 'clear-lines';
+const OBJECTIVE_SURVIVE = 'survive';
+const SECONDS_PER_MINUTE = 60;
+const PREFILLED_HOLES_PER_ROW = 2;
+const LEVEL_COMPLETE_BONUS_POINTS = 1000;
+const MIN_DROP_INTERVAL_MILLISECONDS = 100;
+const BASE_DROP_INTERVAL_MILLISECONDS = 1000;
+const DROP_INTERVAL_STEP_MILLISECONDS = 90;
+const LINES_PER_CLASSIC_LEVEL = 10;
+const LEVEL_ANNOUNCEMENT_COLOR = '#81c784';
+const MODIFIER_ANNOUNCEMENT_COLOR = '#e57373';
+
+// Cada nivel define un objetivo y, opcionalmente, modificadores:
+// prefilledRows (bloques pre-colocados), garbageIntervalSeconds (basura que sube desde abajo),
+// hideLockedBlocks (piezas invisibles al tocar suelo) y reverseRotation (rotación inversa).
+const CHALLENGE_LEVELS = [
+  {
+    title: 'Calentamiento',
+    description: 'Limpia 10 líneas',
+    objective: { type: OBJECTIVE_CLEAR_LINES, lines: 10 },
+  },
+  {
+    title: 'Terreno minado',
+    description: 'Limpia 15 líneas con bloques pre-colocados',
+    objective: { type: OBJECTIVE_CLEAR_LINES, lines: 15 },
+    prefilledRows: 6,
+  },
+  {
+    title: 'Contrarreloj',
+    description: 'Limpia 40 líneas en 2 minutos',
+    objective: { type: OBJECTIVE_CLEAR_LINES, lines: 40, timeLimitSeconds: 2 * SECONDS_PER_MINUTE },
+  },
+  {
+    title: 'Marea de basura',
+    description: 'Sobrevive 60 s: sube basura cada 10 s',
+    objective: { type: OBJECTIVE_SURVIVE, seconds: SECONDS_PER_MINUTE },
+    garbageIntervalSeconds: 10,
+  },
+  {
+    title: 'Fantasmas',
+    description: 'Limpia 10 líneas: las piezas se vuelven invisibles al tocar suelo',
+    objective: { type: OBJECTIVE_CLEAR_LINES, lines: 10 },
+    hideLockedBlocks: true,
+  },
+  {
+    title: 'Ruinas',
+    description: 'Limpia 20 líneas con 8 filas pre-colocadas',
+    objective: { type: OBJECTIVE_CLEAR_LINES, lines: 20 },
+    prefilledRows: 8,
+  },
+  {
+    title: 'Resistencia',
+    description: 'Sobrevive 90 s: sube basura cada 10 s',
+    objective: { type: OBJECTIVE_SURVIVE, seconds: 90 },
+    garbageIntervalSeconds: 10,
+  },
+  {
+    title: 'Mundo al revés',
+    description: 'Limpia 20 líneas con la rotación inversa',
+    objective: { type: OBJECTIVE_CLEAR_LINES, lines: 20 },
+    reverseRotation: true,
+  },
+  {
+    title: 'Niebla inversa',
+    description: 'Limpia 15 líneas: piezas invisibles y rotación inversa',
+    objective: { type: OBJECTIVE_CLEAR_LINES, lines: 15 },
+    hideLockedBlocks: true,
+    reverseRotation: true,
+  },
+  {
+    title: 'Final',
+    description: 'Sobrevive 120 s: basura cada 10 s y rotación inversa',
+    objective: { type: OBJECTIVE_SURVIVE, seconds: 2 * SECONDS_PER_MINUTE },
+    garbageIntervalSeconds: 10,
+    reverseRotation: true,
+  },
+];
 
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
@@ -128,6 +215,10 @@ const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const specialStatusEl = document.getElementById('special-status');
 const comboStatusEl = document.getElementById('combo-status');
+const objectiveSectionEl = document.getElementById('objective-section');
+const objectiveTitleEl = document.getElementById('objective-title');
+const objectiveStatusEl = document.getElementById('objective-status');
+const modeToggle = document.getElementById('mode-toggle');
 
 const THEME_KEY = 'tetris-theme';
 const themeToggle = document.getElementById('theme-toggle');
@@ -161,6 +252,10 @@ let board, current, next, score, lines, level, paused, gameOver, lastTime, dropA
 let specialPiecePending, nextSpecialPieceAtLines, freezeRemainingMilliseconds;
 let comboCount, backToBackActive, lastActionWasRotation;
 let announcements, flash;
+let gameMode = CLASSIC_MODE;
+let challengeLevelIndex = 0;
+let activeChallengeLevel = null;
+let levelElapsedMilliseconds, levelClearedLines, garbageElapsedMilliseconds;
 
 // ---- Sonido (Web Audio, sin archivos externos) ----
 const MUTE_KEY = 'tetris-muted';
@@ -278,8 +373,13 @@ function rotateCW(shape) {
   return result;
 }
 
+function rotateCounterClockwise(shape) {
+  return rotateCW(rotateCW(rotateCW(shape)));
+}
+
 function tryRotate() {
-  const rotated = rotateCW(current.shape);
+  const isReversed = activeChallengeLevel?.reverseRotation;
+  const rotated = isReversed ? rotateCounterClockwise(current.shape) : rotateCW(current.shape);
   const kicks = [0, -1, 1, -2, 2];
   for (const kick of kicks) {
     if (!collide(rotated, current.x + kick, current.y)) {
@@ -429,8 +529,8 @@ function scheduleSpecialPiece() {
   while (nextSpecialPieceAtLines <= lines) nextSpecialPieceAtLines += SPECIAL_PIECE_LINES_INTERVAL;
 }
 
-function announce(text, color) {
-  announcements.push({ text, color, remainingMilliseconds: ANNOUNCEMENT_DURATION_MILLISECONDS });
+function announce(text, color, durationMilliseconds = ANNOUNCEMENT_DURATION_MILLISECONDS, fontSize = ANNOUNCEMENT_FONT_SIZE) {
+  announcements.push({ text, color, fontSize, durationMilliseconds, remainingMilliseconds: durationMilliseconds });
 }
 
 function triggerFlash(color, durationMilliseconds) {
@@ -512,16 +612,17 @@ function drawEffects() {
   ctx.textBaseline = 'middle';
   // Los anuncios más recientes quedan abajo; los viejos suben y se desvanecen.
   announcements.forEach((announcement, index) => {
-    const progress = 1 - announcement.remainingMilliseconds / ANNOUNCEMENT_DURATION_MILLISECONDS;
+    const progress = 1 - announcement.remainingMilliseconds / announcement.durationMilliseconds;
     const x = canvas.width / 2;
     const y = ANNOUNCEMENT_BASE_Y + index * ANNOUNCEMENT_LINE_HEIGHT - progress * ANNOUNCEMENT_RISE_PIXELS;
+    const maxWidth = canvas.width - ANNOUNCEMENT_HORIZONTAL_MARGIN;
     ctx.globalAlpha = Math.min(1, (1 - progress) * 2);
-    ctx.font = 'bold 24px system-ui, sans-serif';
+    ctx.font = `bold ${announcement.fontSize}px system-ui, sans-serif`;
     ctx.lineWidth = 4;
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
-    ctx.strokeText(announcement.text, x, y);
+    ctx.strokeText(announcement.text, x, y, maxWidth);
     ctx.fillStyle = announcement.color;
-    ctx.fillText(announcement.text, x, y);
+    ctx.fillText(announcement.text, x, y, maxWidth);
   });
   ctx.globalAlpha = 1;
 }
@@ -540,11 +641,137 @@ function clearLines(tSpinDetected) {
   scoreLineClear(cleared, tSpinDetected);
   if (cleared) {
     lines += cleared;
-    level = Math.floor(lines / 10) + 1;
-    dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+    levelClearedLines += cleared;
+    if (gameMode === CLASSIC_MODE) {
+      level = Math.floor(lines / LINES_PER_CLASSIC_LEVEL) + 1;
+      dropInterval = computeDropInterval(level);
+    }
     scheduleSpecialPiece();
     updateHUD();
   }
+}
+
+function computeDropInterval(levelNumber) {
+  return Math.max(
+    MIN_DROP_INTERVAL_MILLISECONDS,
+    BASE_DROP_INTERVAL_MILLISECONDS - (levelNumber - 1) * DROP_INTERVAL_STEP_MILLISECONDS
+  );
+}
+
+function fillPrefilledRows(rowCount) {
+  for (let row = ROWS - rowCount; row < ROWS; row++) {
+    const holeColumns = new Set();
+    while (holeColumns.size < PREFILLED_HOLES_PER_ROW) holeColumns.add(Math.floor(Math.random() * COLS));
+    for (let column = 0; column < COLS; column++)
+      board[row][column] = holeColumns.has(column) ? 0 : pickRandom(STANDARD_TYPES);
+  }
+}
+
+// Sube todo el tablero una fila y añade una fila de basura con un hueco aleatorio.
+function riseGarbageRow() {
+  const topRowHasBlocks = board[0].some(cellValue => cellValue !== 0);
+  const holeColumn = Math.floor(Math.random() * COLS);
+  board.shift();
+  board.push(Array.from({ length: COLS }, (_, column) => (column === holeColumn ? 0 : GARBAGE_TYPE)));
+  if (topRowHasBlocks) {
+    endGame('GAME OVER');
+    return;
+  }
+  if (collide(current.shape, current.x, current.y)) {
+    current.y--;
+    if (collide(current.shape, current.x, current.y)) endGame('GAME OVER');
+  }
+}
+
+function startChallengeLevel(levelIndex) {
+  activeChallengeLevel = CHALLENGE_LEVELS[levelIndex];
+  challengeLevelIndex = levelIndex;
+  level = levelIndex + 1;
+  dropInterval = computeDropInterval(level);
+  dropAccum = 0;
+  board = createBoard();
+  if (activeChallengeLevel.prefilledRows) fillPrefilledRows(activeChallengeLevel.prefilledRows);
+  levelElapsedMilliseconds = 0;
+  levelClearedLines = 0;
+  garbageElapsedMilliseconds = 0;
+  freezeRemainingMilliseconds = 0;
+  comboCount = 0;
+  backToBackActive = false;
+  announce(`NIVEL ${level}: ${activeChallengeLevel.title.toUpperCase()}`, LEVEL_ANNOUNCEMENT_COLOR, LEVEL_INTRO_DURATION_MILLISECONDS);
+  announce(activeChallengeLevel.description, MODIFIER_ANNOUNCEMENT_COLOR, LEVEL_INTRO_DURATION_MILLISECONDS, LEVEL_INTRO_FONT_SIZE);
+  updateHUD();
+}
+
+function completeChallengeLevel() {
+  score += LEVEL_COMPLETE_BONUS_POINTS * level;
+  if (challengeLevelIndex + 1 >= CHALLENGE_LEVELS.length) {
+    challengeLevelIndex = 0;
+    endGame('¡DESAFÍO COMPLETADO!', true);
+    return;
+  }
+  playPerfectClearSound();
+  triggerFlash(LEVEL_ANNOUNCEMENT_COLOR, PERFECT_CLEAR_FLASH_DURATION_MILLISECONDS);
+  announce('¡NIVEL COMPLETADO!', LEVEL_ANNOUNCEMENT_COLOR);
+  startChallengeLevel(challengeLevelIndex + 1);
+}
+
+function updateChallenge(elapsedMilliseconds) {
+  levelElapsedMilliseconds += elapsedMilliseconds;
+
+  const garbageIntervalSeconds = activeChallengeLevel.garbageIntervalSeconds;
+  if (garbageIntervalSeconds) {
+    garbageElapsedMilliseconds += elapsedMilliseconds;
+    const garbageIntervalMilliseconds = garbageIntervalSeconds * MILLISECONDS_PER_SECOND;
+    while (garbageElapsedMilliseconds >= garbageIntervalMilliseconds && !gameOver) {
+      garbageElapsedMilliseconds -= garbageIntervalMilliseconds;
+      riseGarbageRow();
+    }
+    if (gameOver) return;
+  }
+
+  const objective = activeChallengeLevel.objective;
+  if (objective.type === OBJECTIVE_CLEAR_LINES) {
+    if (levelClearedLines >= objective.lines) {
+      completeChallengeLevel();
+    } else if (objective.timeLimitSeconds && levelElapsedMilliseconds >= objective.timeLimitSeconds * MILLISECONDS_PER_SECOND) {
+      endGame('TIEMPO AGOTADO');
+    }
+  } else if (levelElapsedMilliseconds >= objective.seconds * MILLISECONDS_PER_SECOND) {
+    completeChallengeLevel();
+  }
+  if (!gameOver) updateObjectiveStatus();
+}
+
+function formatClock(milliseconds) {
+  const totalSeconds = Math.max(0, Math.ceil(milliseconds / MILLISECONDS_PER_SECOND));
+  const minutes = Math.floor(totalSeconds / SECONDS_PER_MINUTE);
+  const seconds = String(totalSeconds % SECONDS_PER_MINUTE).padStart(2, '0');
+  return `${minutes}:${seconds}`;
+}
+
+function updateObjectiveStatus() {
+  const isChallenge = gameMode === CHALLENGE_MODE && activeChallengeLevel;
+  objectiveSectionEl.hidden = !isChallenge;
+  if (!isChallenge) return;
+
+  const objective = activeChallengeLevel.objective;
+  const parts = [activeChallengeLevel.description];
+  if (objective.type === OBJECTIVE_CLEAR_LINES) {
+    parts.push(`Líneas ${Math.min(levelClearedLines, objective.lines)}/${objective.lines}`);
+    if (objective.timeLimitSeconds)
+      parts.push(`⏱ ${formatClock(objective.timeLimitSeconds * MILLISECONDS_PER_SECOND - levelElapsedMilliseconds)}`);
+  } else {
+    parts.push(`⏱ ${formatClock(objective.seconds * MILLISECONDS_PER_SECOND - levelElapsedMilliseconds)}`);
+  }
+  if (activeChallengeLevel.garbageIntervalSeconds) {
+    const secondsToGarbage = activeChallengeLevel.garbageIntervalSeconds - Math.floor(garbageElapsedMilliseconds / MILLISECONDS_PER_SECOND);
+    parts.push(`Basura en ${secondsToGarbage}s`);
+  }
+
+  const titleText = `Nivel ${level}: ${activeChallengeLevel.title}`;
+  if (objectiveTitleEl.textContent !== titleText) objectiveTitleEl.textContent = titleText;
+  const statusText = parts.join('\n');
+  if (objectiveStatusEl.textContent !== statusText) objectiveStatusEl.textContent = statusText;
 }
 
 function ghostY() {
@@ -597,6 +824,7 @@ function updateHUD() {
   levelEl.textContent = level;
   updateSpecialStatus();
   updateComboStatus();
+  updateObjectiveStatus();
 }
 
 function updateComboStatus() {
@@ -664,10 +892,11 @@ function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawGrid();
 
-  // board
-  for (let r = 0; r < ROWS; r++)
-    for (let c = 0; c < COLS; c++)
-      drawBlock(ctx, c, r, board[r][c], BLOCK);
+  // board (invisible en los niveles con hideLockedBlocks)
+  if (!activeChallengeLevel?.hideLockedBlocks)
+    for (let r = 0; r < ROWS; r++)
+      for (let c = 0; c < COLS; c++)
+        drawBlock(ctx, c, r, board[r][c], BLOCK);
 
   // ghost
   const gy = ghostY();
@@ -700,12 +929,15 @@ function drawNext() {
       drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NB);
 }
 
-function endGame() {
+function endGame(title = 'GAME OVER', isVictory = false) {
+  if (gameOver) return;
   gameOver = true;
   cancelAnimationFrame(animId);
   draw();
-  overlayTitle.textContent = 'GAME OVER';
-  overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
+  overlayTitle.textContent = title;
+  overlayTitle.classList.toggle('victory', isVictory);
+  const levelPrefix = gameMode === CHALLENGE_MODE && !isVictory ? `Nivel ${level} · ` : '';
+  overlayScore.textContent = `${levelPrefix}Puntuación: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
 }
 
@@ -718,6 +950,7 @@ function togglePause() {
   } else {
     cancelAnimationFrame(animId);
     overlayTitle.textContent = 'PAUSA';
+    overlayTitle.classList.remove('victory');
     overlayScore.textContent = '';
     overlay.classList.remove('hidden');
   }
@@ -727,6 +960,10 @@ function loop(ts) {
   const dt = ts - lastTime;
   lastTime = ts;
   updateEffects(dt);
+  if (gameMode === CHALLENGE_MODE) {
+    updateChallenge(dt);
+    if (gameOver) return;
+  }
   if (freezeRemainingMilliseconds > 0) {
     freezeRemainingMilliseconds = Math.max(0, freezeRemainingMilliseconds - dt);
     updateSpecialStatus();
@@ -769,7 +1006,13 @@ function init() {
   lastTime = performance.now();
   next = randomPiece();
   spawn();
+  activeChallengeLevel = null;
+  levelElapsedMilliseconds = 0;
+  levelClearedLines = 0;
+  garbageElapsedMilliseconds = 0;
+  if (gameMode === CHALLENGE_MODE) startChallengeLevel(challengeLevelIndex);
   updateHUD();
+  updateModeToggle();
   overlay.classList.add('hidden');
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
@@ -779,6 +1022,7 @@ document.addEventListener('keydown', e => {
   ensureAudioContext(); // los navegadores exigen un gesto del usuario para iniciar el audio
   if (e.code === 'KeyP') { togglePause(); return; }
   if (e.code === 'KeyM') { toggleMute(); return; }
+  if (e.code === 'KeyC') { toggleGameMode(); return; }
   if (paused || gameOver) return;
   switch (e.code) {
     case 'ArrowLeft':
@@ -806,6 +1050,23 @@ document.addEventListener('keydown', e => {
       break;
   }
   updateHUD();
+});
+
+function updateModeToggle() {
+  const isChallenge = gameMode === CHALLENGE_MODE;
+  modeToggle.textContent = isChallenge ? 'Modo: Desafío' : 'Modo: Clásico';
+  modeToggle.setAttribute('aria-pressed', String(isChallenge));
+}
+
+function toggleGameMode() {
+  gameMode = gameMode === CHALLENGE_MODE ? CLASSIC_MODE : CHALLENGE_MODE;
+  challengeLevelIndex = 0;
+  init();
+}
+
+modeToggle.addEventListener('click', () => {
+  toggleGameMode();
+  modeToggle.blur(); // evita que Espacio (caída) vuelva a activar el botón
 });
 
 restartBtn.addEventListener('click', init);

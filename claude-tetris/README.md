@@ -74,6 +74,23 @@ Cada `SPECIAL_PIECE_LINES_INTERVAL` (5) líneas, la siguiente pieza es especial.
 - Efectos visuales: destello del tablero y textos flotantes (`TETRIS`, `T-SPIN DOUBLE`, `COMBO x3`, `PERFECT CLEAR!`).
 - Efectos sonoros (Web Audio, sin archivos): el tono sube con cada combo. `M` activa/desactiva el sonido (se guarda en `localStorage`).
 
+### Modo Desafío
+
+Pulsa `C` (o el botón **Modo**) para alternar entre Clásico y Desafío. En Desafío el nivel no depende de las líneas totales: cada uno tiene un objetivo y modificadores propios (`CHALLENGE_LEVELS` en `game.js`). Al cumplir el objetivo pasas al siguiente nivel (+1000 × nivel); si fallas (tiempo agotado o top-out) reintentas el mismo nivel.
+
+| # | Nivel | Objetivo | Modificador |
+| - | ----- | -------- | ----------- |
+| 1 | Calentamiento | Limpiar 10 líneas | — |
+| 2 | Terreno minado | Limpiar 15 líneas | 6 filas pre-colocadas |
+| 3 | Contrarreloj | Limpiar 40 líneas en 2 min | Límite de tiempo |
+| 4 | Marea de basura | Sobrevivir 60 s | Sube una fila de basura cada 10 s |
+| 5 | Fantasmas | Limpiar 10 líneas | Piezas invisibles al tocar suelo |
+| 6 | Ruinas | Limpiar 20 líneas | 8 filas pre-colocadas |
+| 7 | Resistencia | Sobrevivir 90 s | Basura cada 10 s |
+| 8 | Mundo al revés | Limpiar 20 líneas | Rotación inversa |
+| 9 | Niebla inversa | Limpiar 15 líneas | Invisibles + rotación inversa |
+| 10 | Final | Sobrevivir 120 s | Basura cada 10 s + rotación inversa |
+
 ---
 
 ## Cómo ejecutar el juego
