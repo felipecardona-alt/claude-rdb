@@ -93,6 +93,28 @@ const FREEZE_TINT_COLOR = 'rgba(128, 222, 234, 0.15)';
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
 
+// Bonificaciones: combo encadenado, T-spin, Back-to-Back y Perfect Clear.
+const T_PIECE_TYPE = 3;
+const T_SPIN_MIN_OCCUPIED_CORNERS = 3;
+const T_SPIN_SCORES = [400, 800, 1200, 1600]; // indexado por líneas limpiadas (0-3)
+const T_SPIN_NAMES = ['T-SPIN', 'T-SPIN SINGLE', 'T-SPIN DOUBLE', 'T-SPIN TRIPLE'];
+const BACK_TO_BACK_MULTIPLIER = 1.5;
+const PERFECT_CLEAR_SCORE = 2000;
+const MIN_COMBO_TO_ANNOUNCE = 2;
+
+const ANNOUNCEMENT_DURATION_MILLISECONDS = 1600;
+const ANNOUNCEMENT_RISE_PIXELS = 40;
+const ANNOUNCEMENT_LINE_HEIGHT = 34;
+const ANNOUNCEMENT_BASE_Y = 200;
+const FLASH_DURATION_MILLISECONDS = 350;
+const PERFECT_CLEAR_FLASH_DURATION_MILLISECONDS = 900;
+const FLASH_MAX_ALPHA = 0.45;
+const COMBO_COLOR = '#ffd54f';
+const T_SPIN_COLOR = '#ba68c8';
+const BACK_TO_BACK_COLOR = '#4dd0e1';
+const PERFECT_CLEAR_COLOR = '#fff176';
+const LINE_CLEAR_COLOR = '#ffffff';
+
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
 const nextCanvas = document.getElementById('next-canvas');
@@ -105,6 +127,7 @@ const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const specialStatusEl = document.getElementById('special-status');
+const comboStatusEl = document.getElementById('combo-status');
 
 const THEME_KEY = 'tetris-theme';
 const themeToggle = document.getElementById('theme-toggle');
@@ -136,6 +159,73 @@ applyTheme(savedTheme);
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, singleRewardPending;
 let specialPiecePending, nextSpecialPieceAtLines, freezeRemainingMilliseconds;
+let comboCount, backToBackActive, lastActionWasRotation;
+let announcements, flash;
+
+// ---- Sonido (Web Audio, sin archivos externos) ----
+const MUTE_KEY = 'tetris-muted';
+const BASE_CLEAR_FREQUENCY = 440;
+const SEMITONE_RATIO = Math.pow(2, 1 / 12);
+const MAX_COMBO_SEMITONES = 12;
+let audioContext = null;
+let isMuted = false;
+try { isMuted = localStorage.getItem(MUTE_KEY) === '1'; } catch (error) {}
+
+function ensureAudioContext() {
+  if (!audioContext) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+    audioContext = new AudioContextClass();
+  }
+  if (audioContext.state === 'suspended') audioContext.resume();
+  return audioContext;
+}
+
+function playTone(frequency, delaySeconds, durationSeconds, waveType = 'square', volume = 0.06) {
+  if (isMuted || !audioContext) return;
+  const startTime = audioContext.currentTime + delaySeconds;
+  const oscillator = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+  oscillator.type = waveType;
+  oscillator.frequency.setValueAtTime(frequency, startTime);
+  gain.gain.setValueAtTime(volume, startTime);
+  gain.gain.exponentialRampToValueAtTime(0.0001, startTime + durationSeconds);
+  oscillator.connect(gain).connect(audioContext.destination);
+  oscillator.start(startTime);
+  oscillator.stop(startTime + durationSeconds);
+}
+
+function playArpeggio(baseFrequency, semitoneSteps, stepSeconds, waveType) {
+  semitoneSteps.forEach((semitones, index) => {
+    playTone(baseFrequency * Math.pow(SEMITONE_RATIO, semitones), index * stepSeconds, stepSeconds * 2, waveType);
+  });
+}
+
+// El tono sube un semitono por cada combo encadenado.
+function playLineClearSound(currentCombo) {
+  const comboSemitones = Math.min(currentCombo - 1, MAX_COMBO_SEMITONES);
+  const baseFrequency = BASE_CLEAR_FREQUENCY * Math.pow(SEMITONE_RATIO, comboSemitones);
+  const steps = currentCombo >= MIN_COMBO_TO_ANNOUNCE ? [0, 4, 7, 12] : [0, 7];
+  playArpeggio(baseFrequency, steps, 0.06, 'square');
+}
+
+function playTSpinSound() {
+  playArpeggio(330, [0, 3, 7, 10, 14], 0.05, 'sawtooth');
+}
+
+function playBackToBackSound() {
+  playArpeggio(523, [0, 5, 12], 0.07, 'triangle');
+}
+
+function playPerfectClearSound() {
+  playArpeggio(392, [0, 4, 7, 12, 16, 19, 24], 0.08, 'triangle');
+}
+
+function toggleMute() {
+  isMuted = !isMuted;
+  try { localStorage.setItem(MUTE_KEY, isMuted ? '1' : '0'); } catch (error) {}
+  announce(isMuted ? 'SONIDO OFF' : 'SONIDO ON', LINE_CLEAR_COLOR);
+}
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -195,9 +285,24 @@ function tryRotate() {
     if (!collide(rotated, current.x + kick, current.y)) {
       current.shape = rotated;
       current.x += kick;
+      lastActionWasRotation = true;
       return;
     }
   }
+}
+
+// T-spin: la T bloquea justo tras una rotación con 3+ esquinas de su caja 3x3 ocupadas.
+function isTSpin(piece) {
+  if (piece.type !== T_PIECE_TYPE || !lastActionWasRotation) return false;
+  const cornerOffsets = [[0, 0], [0, 2], [2, 0], [2, 2]];
+  let occupiedCorners = 0;
+  for (const [rowOffset, columnOffset] of cornerOffsets) {
+    const row = piece.y + rowOffset;
+    const column = piece.x + columnOffset;
+    const isOutsideBoard = column < 0 || column >= COLS || row >= ROWS;
+    if (isOutsideBoard || (row >= 0 && board[row][column])) occupiedCorners++;
+  }
+  return occupiedCorners >= T_SPIN_MIN_OCCUPIED_CORNERS;
 }
 
 function merge() {
@@ -324,7 +429,104 @@ function scheduleSpecialPiece() {
   while (nextSpecialPieceAtLines <= lines) nextSpecialPieceAtLines += SPECIAL_PIECE_LINES_INTERVAL;
 }
 
-function clearLines() {
+function announce(text, color) {
+  announcements.push({ text, color, remainingMilliseconds: ANNOUNCEMENT_DURATION_MILLISECONDS });
+}
+
+function triggerFlash(color, durationMilliseconds) {
+  flash = { color, durationMilliseconds, remainingMilliseconds: durationMilliseconds };
+}
+
+function isBoardEmpty() {
+  return board.every(row => row.every(cellValue => cellValue === 0));
+}
+
+// Un clear "difícil" (Tetris o T-spin con líneas) mantiene/encadena el Back-to-Back.
+function scoreLineClear(clearedLines, tSpinDetected) {
+  if (clearedLines === 0) {
+    comboCount = 0;
+    if (tSpinDetected) {
+      score += T_SPIN_SCORES[0] * level;
+      announce(T_SPIN_NAMES[0], T_SPIN_COLOR);
+      playTSpinSound();
+      triggerFlash(T_SPIN_COLOR, FLASH_DURATION_MILLISECONDS);
+    }
+    return;
+  }
+
+  comboCount++;
+  const baseScore = tSpinDetected
+    ? T_SPIN_SCORES[Math.min(clearedLines, T_SPIN_SCORES.length - 1)]
+    : LINE_SCORES[clearedLines] || 0;
+  let multiplier = comboCount;
+
+  const isDifficultClear = tSpinDetected || clearedLines === TETRIS_LINES;
+  const earnsBackToBack = isDifficultClear && backToBackActive;
+  if (earnsBackToBack) multiplier *= BACK_TO_BACK_MULTIPLIER;
+  backToBackActive = isDifficultClear;
+
+  score += Math.round(baseScore * level * multiplier);
+
+  if (tSpinDetected) {
+    announce(T_SPIN_NAMES[Math.min(clearedLines, T_SPIN_NAMES.length - 1)], T_SPIN_COLOR);
+    playTSpinSound();
+  } else if (clearedLines === TETRIS_LINES) {
+    announce('TETRIS', LINE_CLEAR_COLOR);
+  }
+  if (earnsBackToBack) {
+    announce(`BACK-TO-BACK x${BACK_TO_BACK_MULTIPLIER}`, BACK_TO_BACK_COLOR);
+    playBackToBackSound();
+  }
+  if (comboCount >= MIN_COMBO_TO_ANNOUNCE) announce(`COMBO x${comboCount}`, COMBO_COLOR);
+  playLineClearSound(comboCount);
+
+  if (isBoardEmpty()) {
+    score += PERFECT_CLEAR_SCORE * level;
+    announce('PERFECT CLEAR!', PERFECT_CLEAR_COLOR);
+    playPerfectClearSound();
+    triggerFlash(PERFECT_CLEAR_COLOR, PERFECT_CLEAR_FLASH_DURATION_MILLISECONDS);
+  } else {
+    triggerFlash(tSpinDetected ? T_SPIN_COLOR : LINE_CLEAR_COLOR, FLASH_DURATION_MILLISECONDS);
+  }
+}
+
+function updateEffects(elapsedMilliseconds) {
+  for (const announcement of announcements) announcement.remainingMilliseconds -= elapsedMilliseconds;
+  announcements = announcements.filter(announcement => announcement.remainingMilliseconds > 0);
+  if (flash) {
+    flash.remainingMilliseconds -= elapsedMilliseconds;
+    if (flash.remainingMilliseconds <= 0) flash = null;
+  }
+}
+
+function drawEffects() {
+  if (flash) {
+    const progress = flash.remainingMilliseconds / flash.durationMilliseconds;
+    ctx.globalAlpha = FLASH_MAX_ALPHA * progress;
+    ctx.fillStyle = flash.color;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.globalAlpha = 1;
+  }
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  // Los anuncios más recientes quedan abajo; los viejos suben y se desvanecen.
+  announcements.forEach((announcement, index) => {
+    const progress = 1 - announcement.remainingMilliseconds / ANNOUNCEMENT_DURATION_MILLISECONDS;
+    const x = canvas.width / 2;
+    const y = ANNOUNCEMENT_BASE_Y + index * ANNOUNCEMENT_LINE_HEIGHT - progress * ANNOUNCEMENT_RISE_PIXELS;
+    ctx.globalAlpha = Math.min(1, (1 - progress) * 2);
+    ctx.font = 'bold 24px system-ui, sans-serif';
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
+    ctx.strokeText(announcement.text, x, y);
+    ctx.fillStyle = announcement.color;
+    ctx.fillText(announcement.text, x, y);
+  });
+  ctx.globalAlpha = 1;
+}
+
+function clearLines(tSpinDetected) {
   let cleared = 0;
   for (let r = ROWS - 1; r >= 0; r--) {
     if (isRowComplete(board[r])) {
@@ -335,9 +537,9 @@ function clearLines() {
     }
   }
   if (cleared === TETRIS_LINES) singleRewardPending = true;
+  scoreLineClear(cleared, tSpinDetected);
   if (cleared) {
     lines += cleared;
-    score += (LINE_SCORES[cleared] || 0) * level;
     level = Math.floor(lines / 10) + 1;
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
     scheduleSpecialPiece();
@@ -353,6 +555,7 @@ function ghostY() {
 
 function hardDrop() {
   const gy = ghostY();
+  if (gy > current.y) lastActionWasRotation = false;
   score += (gy - current.y) * 2;
   current.y = gy;
   lockPiece();
@@ -361,6 +564,7 @@ function hardDrop() {
 function softDrop() {
   if (!collide(current.shape, current.x, current.y + 1)) {
     current.y++;
+    lastActionWasRotation = false;
     score += 1;
     updateHUD();
   } else {
@@ -369,9 +573,10 @@ function softDrop() {
 }
 
 function lockPiece() {
+  const tSpinDetected = isTSpin(current);
   if (isSpecialType(current.type)) applySpecialEffect(current);
   else merge();
-  clearLines();
+  clearLines(tSpinDetected);
   updateHUD();
   spawn();
 }
@@ -379,6 +584,7 @@ function lockPiece() {
 function spawn() {
   current = next;
   next = randomPiece();
+  lastActionWasRotation = false;
   if (collide(current.shape, current.x, current.y)) {
     endGame();
   }
@@ -390,6 +596,16 @@ function updateHUD() {
   linesEl.textContent = lines;
   levelEl.textContent = level;
   updateSpecialStatus();
+  updateComboStatus();
+}
+
+function updateComboStatus() {
+  const parts = [];
+  parts.push(comboCount >= MIN_COMBO_TO_ANNOUNCE ? `x${comboCount}` : '—');
+  if (backToBackActive) parts.push('B2B');
+  const statusText = parts.join(' · ');
+  if (comboStatusEl.textContent !== statusText) comboStatusEl.textContent = statusText;
+  comboStatusEl.classList.toggle('active', comboCount >= MIN_COMBO_TO_ANNOUNCE || backToBackActive);
 }
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
@@ -469,6 +685,8 @@ function draw() {
     ctx.fillStyle = FREEZE_TINT_COLOR;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
+
+  drawEffects();
 }
 
 function drawNext() {
@@ -508,6 +726,7 @@ function togglePause() {
 function loop(ts) {
   const dt = ts - lastTime;
   lastTime = ts;
+  updateEffects(dt);
   if (freezeRemainingMilliseconds > 0) {
     freezeRemainingMilliseconds = Math.max(0, freezeRemainingMilliseconds - dt);
     updateSpecialStatus();
@@ -518,6 +737,7 @@ function loop(ts) {
     dropAccum = 0;
     if (!collide(current.shape, current.x, current.y + 1)) {
       current.y++;
+      lastActionWasRotation = false;
     } else {
       lockPiece();
       // lockPiece -> spawn may have ended the game; don't schedule another frame
@@ -541,6 +761,11 @@ function init() {
   specialPiecePending = false;
   nextSpecialPieceAtLines = SPECIAL_PIECE_LINES_INTERVAL;
   freezeRemainingMilliseconds = 0;
+  comboCount = 0;
+  backToBackActive = false;
+  lastActionWasRotation = false;
+  announcements = [];
+  flash = null;
   lastTime = performance.now();
   next = randomPiece();
   spawn();
@@ -551,14 +776,22 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
+  ensureAudioContext(); // los navegadores exigen un gesto del usuario para iniciar el audio
   if (e.code === 'KeyP') { togglePause(); return; }
+  if (e.code === 'KeyM') { toggleMute(); return; }
   if (paused || gameOver) return;
   switch (e.code) {
     case 'ArrowLeft':
-      if (!collide(current.shape, current.x - 1, current.y)) current.x--;
+      if (!collide(current.shape, current.x - 1, current.y)) {
+        current.x--;
+        lastActionWasRotation = false;
+      }
       break;
     case 'ArrowRight':
-      if (!collide(current.shape, current.x + 1, current.y)) current.x++;
+      if (!collide(current.shape, current.x + 1, current.y)) {
+        current.x++;
+        lastActionWasRotation = false;
+      }
       break;
     case 'ArrowDown':
       softDrop();

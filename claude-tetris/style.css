@@ -232,3 +232,29 @@ kbd {
   font-size: 12px;
   color: var(--muted);
 }
+
+.combo-status {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.combo-status.active {
+  color: var(--accent);
+  text-shadow: 0 0 10px var(--accent-glow);
+  animation: combo-pulse 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes combo-pulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.12); }
+}
+
+.combo-status {
+  transform-origin: left center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .combo-status.active { animation: none; }
+}

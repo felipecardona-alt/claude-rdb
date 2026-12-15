@@ -40,6 +40,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Pieza fantasma** (_ghost piece_): muestra dónde aterrizará la pieza actual.
 - **Vista previa** de la siguiente pieza.
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
+- **Bonificaciones**: combo encadenado, T-spin, Back-to-Back y Perfect Clear, con efectos visuales y sonoros (ver abajo).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
 - **Piezas especiales**: cada 5 líneas aparece una pieza de 1×1 con un efecto que se activa al aterrizar (ver tabla abajo).
@@ -59,6 +60,19 @@ Cada `SPECIAL_PIECE_LINES_INTERVAL` (5) líneas, la siguiente pieza es especial.
 
 - **Comodín (★)**: cada comodín cubre un hueco vacío de su fila para completar la línea.
 - Bomba y Rayo dan `10 × nivel` puntos por bloque destruido.
+
+### Bonificaciones
+
+| Bonus | Cómo se consigue | Puntos |
+| ----- | ---------------- | ------ |
+| **Combo** | Limpiar líneas en piezas consecutivas; el 2.º clear multiplica ×2, el 3.º ×3… Se reinicia al colocar una pieza sin limpiar | Multiplica el clear |
+| **T-spin** | Bloquear la T justo tras rotarla con 3+ esquinas de su caja 3×3 ocupadas | 400 / 800 / 1200 / 1600 (0–3 líneas) × nivel |
+| **Back-to-Back** | Dos clears "difíciles" seguidos (Tetris o T-spin con líneas) | ×1.5 sobre el clear |
+| **Perfect Clear** | Dejar el tablero completamente vacío tras limpiar líneas | +2000 × nivel |
+
+- Los multiplicadores se acumulan (combo × Back-to-Back). El panel **COMBO** muestra el combo activo y `B2B`.
+- Efectos visuales: destello del tablero y textos flotantes (`TETRIS`, `T-SPIN DOUBLE`, `COMBO x3`, `PERFECT CLEAR!`).
+- Efectos sonoros (Web Audio, sin archivos): el tono sube con cada combo. `M` activa/desactiva el sonido (se guarda en `localStorage`).
 
 ---
 
