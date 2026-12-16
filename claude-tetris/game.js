@@ -248,12 +248,39 @@ let savedTheme = 'dark';
 try { savedTheme = localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark'; } catch (error) {}
 applyTheme(savedTheme);
 
+// ---- Skins (logica en skins.js) ----
+const skinSelect = document.getElementById('skin-select');
+const skinCanvasElements = [canvas, nextCanvas];
+
+function redrawForSkin() {
+  if (current) draw();
+  if (next) drawNext();
+}
+
+setActiveSkin(loadSavedSkinId(), skinCanvasElements);
+populateSkinSelect(skinSelect);
+
+skinSelect.addEventListener('change', () => {
+  setActiveSkin(skinSelect.value, skinCanvasElements);
+  saveSkinId(skinSelect.value);
+  redrawForSkin();
+  skinSelect.blur(); // evita que las flechas cambien la seleccion
+});
+
+// Si el selector conserva el foco, sus teclas no deben activar acciones del juego
+skinSelect.addEventListener('keydown', event => event.stopPropagation());
+
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, singleRewardPending;
 let specialPiecePending, nextSpecialPieceAtLines, freezeRemainingMilliseconds;
 let comboCount, backToBackActive, lastActionWasRotation;
+let bestComboThisGame;
+let startScreenActive = false;
+const startScreen = document.getElementById('start-screen');
+const startButton = document.getElementById('start-btn');
 let announcements, flash;
 let gameMode = CLASSIC_MODE;
 let challengeLevelIndex = 0;
+let classicStartLevel = 1; // nivel inicial de la partida clásica en curso
 let activeChallengeLevel = null;
 let levelElapsedMilliseconds, levelClearedLines, garbageElapsedMilliseconds;
 
@@ -555,6 +582,7 @@ function scoreLineClear(clearedLines, tSpinDetected) {
   }
 
   comboCount++;
+  bestComboThisGame = Math.max(bestComboThisGame, comboCount);
   const baseScore = tSpinDetected
     ? T_SPIN_SCORES[Math.min(clearedLines, T_SPIN_SCORES.length - 1)]
     : LINE_SCORES[clearedLines] || 0;
@@ -643,7 +671,7 @@ function clearLines(tSpinDetected) {
     lines += cleared;
     levelClearedLines += cleared;
     if (gameMode === CLASSIC_MODE) {
-      level = Math.floor(lines / LINES_PER_CLASSIC_LEVEL) + 1;
+      level = classicStartLevel + Math.floor(lines / LINES_PER_CLASSIC_LEVEL);
       dropInterval = computeDropInterval(level);
     }
     scheduleSpecialPiece();
@@ -705,7 +733,7 @@ function startChallengeLevel(levelIndex) {
 function completeChallengeLevel() {
   score += LEVEL_COMPLETE_BONUS_POINTS * level;
   if (challengeLevelIndex + 1 >= CHALLENGE_LEVELS.length) {
-    challengeLevelIndex = 0;
+    challengeLevelIndex = getStartLevel() - 1;
     endGame('¡DESAFÍO COMPLETADO!', true);
     return;
   }
@@ -838,13 +866,9 @@ function updateComboStatus() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
+  const skin = getActiveSkin();
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+  skin.drawBlock(context, x, y, skin.colors[colorIndex], size);
   drawBlockGlyph(context, x, y, colorIndex, size);
   context.globalAlpha = 1;
 }
@@ -872,7 +896,7 @@ function updateSpecialStatus() {
 }
 
 function drawGrid() {
-  ctx.strokeStyle = gridColor;
+  ctx.strokeStyle = resolveGridColor(gridColor);
   ctx.lineWidth = 0.5;
   for (let c = 1; c < COLS; c++) {
     ctx.beginPath();
@@ -939,20 +963,19 @@ function endGame(title = 'GAME OVER', isVictory = false) {
   const levelPrefix = gameMode === CHALLENGE_MODE && !isVictory ? `Nivel ${level} · ` : '';
   overlayScore.textContent = `${levelPrefix}Puntuación: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
+  showGameOverHighScores(score, lines, bestComboThisGame, gameMode);
 }
 
 function togglePause() {
   if (gameOver) return;
   paused = !paused;
   if (!paused) {
+    closePauseMenu();
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayTitle.classList.remove('victory');
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
+    openPauseMenu();
   }
 }
 
@@ -989,16 +1012,18 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  classicStartLevel = getStartLevel();
+  level = classicStartLevel;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  dropInterval = computeDropInterval(level);
   dropAccum = 0;
   singleRewardPending = false;
   specialPiecePending = false;
   nextSpecialPieceAtLines = SPECIAL_PIECE_LINES_INTERVAL;
   freezeRemainingMilliseconds = 0;
   comboCount = 0;
+  bestComboThisGame = 0;
   backToBackActive = false;
   lastActionWasRotation = false;
   announcements = [];
@@ -1014,13 +1039,42 @@ function init() {
   updateHUD();
   updateModeToggle();
   overlay.classList.add('hidden');
+  closePauseMenu();
+  hideGameOverHighScores();
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
+function showStartScreen() {
+  startScreenActive = true;
+  cancelAnimationFrame(animId); // el juego no corre detrás de la pantalla de inicio
+  renderStartScreenHighScores();
+  startScreen.classList.remove('hidden');
+  startButton.focus();
+}
+
+function startGame() {
+  if (!startScreenActive) return;
+  startScreenActive = false;
+  startScreen.classList.add('hidden');
+  startButton.blur();
+  init();
+}
+
+startButton.addEventListener('click', startGame);
+
 document.addEventListener('keydown', e => {
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+  if (startScreenActive) {
+    const isOtherButtonFocused = e.target instanceof HTMLButtonElement && e.target !== startButton;
+    if ((e.code === 'Enter' || e.code === 'Space') && !isOtherButtonFocused) {
+      e.preventDefault();
+      startGame();
+    }
+    return;
+  }
   ensureAudioContext(); // los navegadores exigen un gesto del usuario para iniciar el audio
-  if (e.code === 'KeyP') { togglePause(); return; }
+  if (handlePauseMenuKeydown(e)) return;
   if (e.code === 'KeyM') { toggleMute(); return; }
   if (e.code === 'KeyC') { toggleGameMode(); return; }
   if (paused || gameOver) return;
@@ -1059,8 +1113,9 @@ function updateModeToggle() {
 }
 
 function toggleGameMode() {
+  if (startScreenActive) return; // el juego aún no ha empezado
   gameMode = gameMode === CHALLENGE_MODE ? CLASSIC_MODE : CHALLENGE_MODE;
-  challengeLevelIndex = 0;
+  challengeLevelIndex = getStartLevel() - 1;
   init();
 }
 
@@ -1071,4 +1126,7 @@ modeToggle.addEventListener('click', () => {
 
 restartBtn.addEventListener('click', init);
 
+setupPauseMenu();
+setupHighScoreControls();
 init();
+showStartScreen();

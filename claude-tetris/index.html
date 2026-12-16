@@ -24,6 +24,28 @@
   <div class="wrapper">
     <h1 class="game-title">TETRIS</h1>
     <div class="game-container">
+      <aside class="panel panel-settings" aria-label="Ajustes y controles">
+        <button id="mode-toggle" class="mode-toggle" type="button" aria-pressed="false">Modo: Clásico</button>
+
+        <div class="panel-section">
+          <label class="label" for="skin-select">SKIN</label>
+          <select id="skin-select" class="skin-select"></select>
+        </div>
+
+        <div class="panel-section controls">
+          <span class="label">CONTROLS</span>
+          <ul>
+            <li><kbd>←</kbd><kbd>→</kbd> mover</li>
+            <li><kbd>↑</kbd> rotar</li>
+            <li><kbd>↓</kbd> bajar</li>
+            <li><kbd>Space</kbd> caída</li>
+            <li><kbd>P</kbd> / <kbd>Esc</kbd> pausa</li>
+            <li><kbd>M</kbd> sonido</li>
+            <li><kbd>C</kbd> modo</li>
+          </ul>
+        </div>
+      </aside>
+
       <canvas id="board" width="300" height="600"></canvas>
 
       <aside class="panel">
@@ -60,21 +82,6 @@
           <span class="label">COMBO</span>
           <span class="combo-status" id="combo-status">—</span>
         </div>
-
-        <div class="panel-section controls">
-          <span class="label">CONTROLS</span>
-          <ul>
-            <li><kbd>←</kbd><kbd>→</kbd> mover</li>
-            <li><kbd>↑</kbd> rotar</li>
-            <li><kbd>↓</kbd> bajar</li>
-            <li><kbd>Space</kbd> caída</li>
-            <li><kbd>P</kbd> pausa</li>
-            <li><kbd>M</kbd> sonido</li>
-            <li><kbd>C</kbd> modo</li>
-          </ul>
-        </div>
-
-        <button id="mode-toggle" class="mode-toggle" type="button" aria-pressed="false">Modo: Clásico</button>
       </aside>
     </div>
 
@@ -82,11 +89,56 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+        <div id="high-score-section" class="high-score-section" hidden>
+          <p id="new-record-message" class="new-record-message" hidden>¡Nuevo récord!</p>
+          <form id="high-score-form" class="high-score-form" hidden>
+            <input id="player-name" type="text" autocomplete="off" placeholder="Tu nombre" aria-label="Tu nombre" />
+            <button id="save-score-btn" type="submit">Guardar</button>
+          </form>
+          <div id="overlay-high-scores"></div>
+          <button class="clear-scores-btn" type="button">Borrar récords</button>
+        </div>
         <button id="restart-btn">Reiniciar</button>
+      </div>
+    </div>
+
+    <div id="pause-menu" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-menu-title">
+      <div class="overlay-box pause-menu-box">
+        <p id="pause-menu-title">PAUSA</p>
+        <button id="pause-resume-btn" class="menu-button" type="button">Reanudar</button>
+        <button id="pause-restart-btn" class="menu-button" type="button">Reiniciar</button>
+        <button id="pause-controls-btn" class="menu-button" type="button" aria-expanded="false" aria-controls="pause-controls-list">Ver controles</button>
+        <ul id="pause-controls-list" class="pause-controls-list" hidden>
+          <li><kbd>←</kbd><kbd>→</kbd> mover</li>
+          <li><kbd>↑</kbd> / <kbd>X</kbd> rotar</li>
+          <li><kbd>↓</kbd> bajar</li>
+          <li><kbd>Space</kbd> caída</li>
+          <li><kbd>P</kbd> / <kbd>Esc</kbd> pausa</li>
+          <li><kbd>M</kbd> sonido</li>
+          <li><kbd>C</kbd> modo</li>
+        </ul>
+        <label class="start-level-label" for="pause-start-level">Nivel inicial (próxima partida)</label>
+        <select id="pause-start-level" class="start-level-select"></select>
+      </div>
+    </div>
+
+    <div id="start-screen" class="overlay">
+      <div class="overlay-box">
+        <p id="start-title">TETRIS</p>
+        <div id="start-high-scores"></div>
+        <p class="high-score-records">
+          Mejor combo: <span id="record-best-combo">0</span>
+          · Máx. líneas: <span id="record-max-lines">0</span>
+        </p>
+        <button id="start-btn" type="button">Jugar</button>
+        <button class="clear-scores-btn" type="button">Borrar récords</button>
       </div>
     </div>
   </div>
 
+  <script src="highScores.js"></script>
+  <script src="pauseMenu.js"></script>
+  <script src="skins.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
