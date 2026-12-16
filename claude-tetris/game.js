@@ -254,6 +254,7 @@ let comboCount, backToBackActive, lastActionWasRotation;
 let announcements, flash;
 let gameMode = CLASSIC_MODE;
 let challengeLevelIndex = 0;
+let classicStartLevel = 1; // nivel inicial de la partida clásica en curso
 let activeChallengeLevel = null;
 let levelElapsedMilliseconds, levelClearedLines, garbageElapsedMilliseconds;
 
@@ -643,7 +644,7 @@ function clearLines(tSpinDetected) {
     lines += cleared;
     levelClearedLines += cleared;
     if (gameMode === CLASSIC_MODE) {
-      level = Math.floor(lines / LINES_PER_CLASSIC_LEVEL) + 1;
+      level = classicStartLevel + Math.floor(lines / LINES_PER_CLASSIC_LEVEL);
       dropInterval = computeDropInterval(level);
     }
     scheduleSpecialPiece();
@@ -705,7 +706,7 @@ function startChallengeLevel(levelIndex) {
 function completeChallengeLevel() {
   score += LEVEL_COMPLETE_BONUS_POINTS * level;
   if (challengeLevelIndex + 1 >= CHALLENGE_LEVELS.length) {
-    challengeLevelIndex = 0;
+    challengeLevelIndex = getStartLevel() - 1;
     endGame('¡DESAFÍO COMPLETADO!', true);
     return;
   }
@@ -945,14 +946,12 @@ function togglePause() {
   if (gameOver) return;
   paused = !paused;
   if (!paused) {
+    closePauseMenu();
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayTitle.classList.remove('victory');
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
+    openPauseMenu();
   }
 }
 
@@ -989,10 +988,11 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  classicStartLevel = getStartLevel();
+  level = classicStartLevel;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  dropInterval = computeDropInterval(level);
   dropAccum = 0;
   singleRewardPending = false;
   specialPiecePending = false;
@@ -1014,13 +1014,14 @@ function init() {
   updateHUD();
   updateModeToggle();
   overlay.classList.add('hidden');
+  closePauseMenu();
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
 document.addEventListener('keydown', e => {
   ensureAudioContext(); // los navegadores exigen un gesto del usuario para iniciar el audio
-  if (e.code === 'KeyP') { togglePause(); return; }
+  if (handlePauseMenuKeydown(e)) return;
   if (e.code === 'KeyM') { toggleMute(); return; }
   if (e.code === 'KeyC') { toggleGameMode(); return; }
   if (paused || gameOver) return;
@@ -1060,7 +1061,7 @@ function updateModeToggle() {
 
 function toggleGameMode() {
   gameMode = gameMode === CHALLENGE_MODE ? CLASSIC_MODE : CHALLENGE_MODE;
-  challengeLevelIndex = 0;
+  challengeLevelIndex = getStartLevel() - 1;
   init();
 }
 
@@ -1071,4 +1072,5 @@ modeToggle.addEventListener('click', () => {
 
 restartBtn.addEventListener('click', init);
 
+setupPauseMenu();
 init();
