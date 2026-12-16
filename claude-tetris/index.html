@@ -10,6 +10,8 @@
         if (localStorage.getItem('tetris-theme') === 'light') {
           document.documentElement.dataset.theme = 'light';
         }
+        const savedSkin = localStorage.getItem('tetris-skin');
+        if (savedSkin) document.documentElement.dataset.skin = savedSkin;
       } catch (error) {}
     })();
   </script>
@@ -71,10 +73,12 @@
             <li><kbd>P</kbd> pausa</li>
             <li><kbd>M</kbd> sonido</li>
             <li><kbd>C</kbd> modo</li>
+            <li><kbd>S</kbd> skin</li>
           </ul>
         </div>
 
         <button id="mode-toggle" class="mode-toggle" type="button" aria-pressed="false">Modo: Clásico</button>
+        <button id="skin-toggle" class="mode-toggle" type="button" aria-label="Cambiar skin visual">Skin: Retro</button>
       </aside>
     </div>
 

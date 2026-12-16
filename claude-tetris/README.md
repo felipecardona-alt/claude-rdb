@@ -45,6 +45,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Pausa** y **Game Over** con opción de reinicio.
 - **Piezas especiales**: cada 5 líneas aparece una pieza de 1×1 con un efecto que se activa al aterrizar (ver tabla abajo).
 - **Toggle de tema** oscuro (por defecto) / claro, con la preferencia guardada en `localStorage`.
+- **Skins visuales** (`S` o botón **Skin**): Retro, Neon (glow con `shadowBlur`), Pastel (bordes redondeados) y Pixel art (textura por bloque). Cambio sin recargar y preferencia guardada en `localStorage`.
 
 ### Piezas especiales
 

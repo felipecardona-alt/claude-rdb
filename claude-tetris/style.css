@@ -297,3 +297,31 @@ kbd {
 @media (prefers-reduced-motion: reduce) {
   .combo-status.active { animation: none; }
 }
+
+/* ---- Skins: sobrescriben fondos del tablero; los bloques se dibujan en game.js ---- */
+[data-skin="neon"] {
+  --board-bg: #000000;
+  --grid-line: #14142a;
+  --border: #00e5ff;
+  --shadow: rgba(0, 229, 255, 0.35);
+}
+
+[data-skin="pastel"] {
+  --board-bg: #fff5f8;
+  --grid-line: #f3dfe7;
+  --border: #e8c4d4;
+  --shadow: rgba(232, 150, 180, 0.3);
+}
+
+[data-skin="pixel"] {
+  --board-bg: #14142a;
+  --grid-line: #1f1f3a;
+  --border: #4a4a7a;
+}
+
+[data-skin="pixel"] #board,
+[data-skin="pixel"] #next-canvas {
+  border-radius: 0;
+  border-width: 3px;
+  image-rendering: pixelated;
+}
