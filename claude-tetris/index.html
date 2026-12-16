@@ -82,11 +82,34 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+        <div id="high-score-section" class="high-score-section" hidden>
+          <p id="new-record-message" class="new-record-message" hidden>¡Nuevo récord!</p>
+          <form id="high-score-form" class="high-score-form" hidden>
+            <input id="player-name" type="text" autocomplete="off" placeholder="Tu nombre" aria-label="Tu nombre" />
+            <button id="save-score-btn" type="submit">Guardar</button>
+          </form>
+          <div id="overlay-high-scores"></div>
+          <button class="clear-scores-btn" type="button">Borrar récords</button>
+        </div>
         <button id="restart-btn">Reiniciar</button>
+      </div>
+    </div>
+
+    <div id="start-screen" class="overlay">
+      <div class="overlay-box">
+        <p id="start-title">TETRIS</p>
+        <div id="start-high-scores"></div>
+        <p class="high-score-records">
+          Mejor combo: <span id="record-best-combo">0</span>
+          · Máx. líneas: <span id="record-max-lines">0</span>
+        </p>
+        <button id="start-btn" type="button">Jugar</button>
+        <button class="clear-scores-btn" type="button">Borrar récords</button>
       </div>
     </div>
   </div>
 
+  <script src="highScores.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

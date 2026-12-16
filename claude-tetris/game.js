@@ -251,6 +251,10 @@ applyTheme(savedTheme);
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, singleRewardPending;
 let specialPiecePending, nextSpecialPieceAtLines, freezeRemainingMilliseconds;
 let comboCount, backToBackActive, lastActionWasRotation;
+let bestComboThisGame;
+let startScreenActive = false;
+const startScreen = document.getElementById('start-screen');
+const startButton = document.getElementById('start-btn');
 let announcements, flash;
 let gameMode = CLASSIC_MODE;
 let challengeLevelIndex = 0;
@@ -555,6 +559,7 @@ function scoreLineClear(clearedLines, tSpinDetected) {
   }
 
   comboCount++;
+  bestComboThisGame = Math.max(bestComboThisGame, comboCount);
   const baseScore = tSpinDetected
     ? T_SPIN_SCORES[Math.min(clearedLines, T_SPIN_SCORES.length - 1)]
     : LINE_SCORES[clearedLines] || 0;
@@ -939,6 +944,7 @@ function endGame(title = 'GAME OVER', isVictory = false) {
   const levelPrefix = gameMode === CHALLENGE_MODE && !isVictory ? `Nivel ${level} · ` : '';
   overlayScore.textContent = `${levelPrefix}Puntuación: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
+  showGameOverHighScores(score, lines, bestComboThisGame, gameMode);
 }
 
 function togglePause() {
@@ -999,6 +1005,7 @@ function init() {
   nextSpecialPieceAtLines = SPECIAL_PIECE_LINES_INTERVAL;
   freezeRemainingMilliseconds = 0;
   comboCount = 0;
+  bestComboThisGame = 0;
   backToBackActive = false;
   lastActionWasRotation = false;
   announcements = [];
@@ -1014,11 +1021,39 @@ function init() {
   updateHUD();
   updateModeToggle();
   overlay.classList.add('hidden');
+  hideGameOverHighScores();
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
+function showStartScreen() {
+  startScreenActive = true;
+  cancelAnimationFrame(animId); // el juego no corre detrás de la pantalla de inicio
+  renderStartScreenHighScores();
+  startScreen.classList.remove('hidden');
+  startButton.focus();
+}
+
+function startGame() {
+  if (!startScreenActive) return;
+  startScreenActive = false;
+  startScreen.classList.add('hidden');
+  startButton.blur();
+  init();
+}
+
+startButton.addEventListener('click', startGame);
+
 document.addEventListener('keydown', e => {
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+  if (startScreenActive) {
+    const isOtherButtonFocused = e.target instanceof HTMLButtonElement && e.target !== startButton;
+    if ((e.code === 'Enter' || e.code === 'Space') && !isOtherButtonFocused) {
+      e.preventDefault();
+      startGame();
+    }
+    return;
+  }
   ensureAudioContext(); // los navegadores exigen un gesto del usuario para iniciar el audio
   if (e.code === 'KeyP') { togglePause(); return; }
   if (e.code === 'KeyM') { toggleMute(); return; }
@@ -1059,6 +1094,7 @@ function updateModeToggle() {
 }
 
 function toggleGameMode() {
+  if (startScreenActive) return; // el juego aún no ha empezado
   gameMode = gameMode === CHALLENGE_MODE ? CLASSIC_MODE : CHALLENGE_MODE;
   challengeLevelIndex = 0;
   init();
@@ -1071,4 +1107,6 @@ modeToggle.addEventListener('click', () => {
 
 restartBtn.addEventListener('click', init);
 
+setupHighScoreControls();
 init();
+showStartScreen();
