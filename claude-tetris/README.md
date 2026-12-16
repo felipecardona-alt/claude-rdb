@@ -42,9 +42,20 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Bonificaciones**: combo encadenado, T-spin, Back-to-Back y Perfect Clear, con efectos visuales y sonoros (ver abajo).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
-- **Pausa** y **Game Over** con opción de reinicio.
+- **Menú de pausa** (`P` o `Esc`) con Reanudar, Reiniciar, Ver controles y selector de **Nivel inicial** (1–10, guardado en `localStorage`), y **Game Over** con opción de reinicio.
 - **Piezas especiales**: cada 5 líneas aparece una pieza de 1×1 con un efecto que se activa al aterrizar (ver tabla abajo).
 - **Toggle de tema** oscuro (por defecto) / claro, con la preferencia guardada en `localStorage`.
+
+### Menú de pausa
+
+`P` o `Esc` abren un menú propio (`#pause-menu`, distinto del overlay de Game Over) y bloquean todas las teclas de juego mientras está abierto:
+
+- **Reanudar**: continúa la partida (también con `P` / `Esc`).
+- **Reiniciar**: empieza una partida nueva sin recargar la página.
+- **Ver controles**: muestra u oculta la lista de teclas.
+- **Nivel inicial** (1–10): se aplica a la **próxima** partida y se guarda en `localStorage` (`tetris-start-level`). En Clásico, `nivel = inicial + ⌊líneas / 10⌋`; en Desafío, es el nivel de arranque.
+
+Al reanudar se ignoran brevemente las repeticiones de tecla (`RESUME_KEY_REPEAT_COOLDOWN_MILLISECONDS`) para que una tecla aún pulsada no mueva la pieza.
 
 ### Piezas especiales
 
@@ -132,7 +143,7 @@ Después abre `http://localhost:8000` en el navegador.
 | `↑` o `X` | Rotar la pieza en sentido horario |
 | `↓`       | Soft drop (bajar más rápido)      |
 | `Espacio` | Hard drop (caída instantánea)     |
-| `P`       | Pausar / reanudar                 |
+| `P` / `Esc` | Abrir el menú de pausa / reanudar |
 
 ---
 
@@ -206,7 +217,8 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 03-tetris/
 ├── index.html      # Estructura del DOM y canvas
 ├── style.css       # Estilos del juego (dark theme)
-├── game.js         # Toda la lógica del Tetris (~300 líneas)
+├── game.js         # Toda la lógica del Tetris
+├── pauseMenu.js    # Menú de pausa: botones, nivel inicial y bloqueo de teclas
 └── README.md
 ```
 

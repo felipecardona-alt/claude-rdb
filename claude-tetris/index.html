@@ -68,7 +68,7 @@
             <li><kbd>↑</kbd> rotar</li>
             <li><kbd>↓</kbd> bajar</li>
             <li><kbd>Space</kbd> caída</li>
-            <li><kbd>P</kbd> pausa</li>
+            <li><kbd>P</kbd> / <kbd>Esc</kbd> pausa</li>
             <li><kbd>M</kbd> sonido</li>
             <li><kbd>C</kbd> modo</li>
           </ul>
@@ -85,8 +85,29 @@
         <button id="restart-btn">Reiniciar</button>
       </div>
     </div>
+
+    <div id="pause-menu" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-menu-title">
+      <div class="overlay-box pause-menu-box">
+        <p id="pause-menu-title">PAUSA</p>
+        <button id="pause-resume-btn" class="menu-button" type="button">Reanudar</button>
+        <button id="pause-restart-btn" class="menu-button" type="button">Reiniciar</button>
+        <button id="pause-controls-btn" class="menu-button" type="button" aria-expanded="false" aria-controls="pause-controls-list">Ver controles</button>
+        <ul id="pause-controls-list" class="pause-controls-list" hidden>
+          <li><kbd>←</kbd><kbd>→</kbd> mover</li>
+          <li><kbd>↑</kbd> / <kbd>X</kbd> rotar</li>
+          <li><kbd>↓</kbd> bajar</li>
+          <li><kbd>Space</kbd> caída</li>
+          <li><kbd>P</kbd> / <kbd>Esc</kbd> pausa</li>
+          <li><kbd>M</kbd> sonido</li>
+          <li><kbd>C</kbd> modo</li>
+        </ul>
+        <label class="start-level-label" for="pause-start-level">Nivel inicial (próxima partida)</label>
+        <select id="pause-start-level" class="start-level-select"></select>
+      </div>
+    </div>
   </div>
 
+  <script src="pauseMenu.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
