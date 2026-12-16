@@ -849,7 +849,8 @@ const HIGHLIGHT_HEIGHT = 4;
 const NEON_GLOW_BLUR = 12;
 const NEON_LINE_WIDTH = 2;
 const NEON_FILL_ALPHA = 0.25;
-const PASTEL_WHITE_MIX_RATIO = 0.45;
+const PASTEL_WHITE_MIX_RATIO = 0.25;
+const PASTEL_OUTLINE_DARKEN_RATIO = 0.2;
 const PASTEL_CORNER_RADIUS_RATIO = 0.3;
 const PIXEL_GRID_DIVISIONS = 5;
 const PIXEL_LIGHT_MIX_RATIO = 0.3;
@@ -908,7 +909,7 @@ function drawPastelBlock(context, left, top, size, color) {
   traceRoundedRect(context, left, top, size, size, radius);
   context.fillStyle = pastelColor;
   context.fill();
-  context.strokeStyle = mixColors(color, '#ffffff', PASTEL_WHITE_MIX_RATIO / 2);
+  context.strokeStyle = mixColors(color, '#000000', PASTEL_OUTLINE_DARKEN_RATIO);
   context.lineWidth = 1;
   context.stroke();
 }
