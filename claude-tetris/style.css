@@ -79,7 +79,7 @@ body {
 #board {
   display: block;
   border: 1px solid var(--border);
-  background: var(--board-bg);
+  background: var(--skin-canvas-bg, var(--board-bg));
   border-radius: 4px;
   box-shadow: 0 0 40px var(--shadow);
 }
@@ -117,7 +117,7 @@ body {
 #next-canvas {
   display: block;
   border: 1px solid var(--border);
-  background: var(--board-bg);
+  background: var(--skin-canvas-bg, var(--board-bg));
   border-radius: 4px;
 }
 
