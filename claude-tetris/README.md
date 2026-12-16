@@ -74,6 +74,15 @@ Cada `SPECIAL_PIECE_LINES_INTERVAL` (5) líneas, la siguiente pieza es especial.
 - Efectos visuales: destello del tablero y textos flotantes (`TETRIS`, `T-SPIN DOUBLE`, `COMBO x3`, `PERFECT CLEAR!`).
 - Efectos sonoros (Web Audio, sin archivos): el tono sube con cada combo. `M` activa/desactiva el sonido (se guarda en `localStorage`).
 
+### Tabla de records
+
+Las mejores puntuaciones se guardan en `localStorage` (clave `tetris-records`):
+
+- **Top 5** con el nombre del jugador. Si tu puntuación entra, al terminar la partida aparece un campo de texto para el nombre y tu fila se resalta en la tabla (si reinicias sin guardar, se guarda como _Anónimo_).
+- La tabla se muestra en la **pantalla de inicio** (botón **Jugar**) y en el overlay de **Game Over**.
+- También se guardan el **mejor combo** y las **líneas máximas** en una sola partida, marcados con `★ nuevo` cuando los superas.
+- El botón **Resetear records** (con confirmación) borra todo.
+
 ### Modo Desafío
 
 Pulsa `C` (o el botón **Modo**) para alternar entre Clásico y Desafío. En Desafío el nivel no depende de las líneas totales: cada uno tiene un objetivo y modificadores propios (`CHALLENGE_LEVELS` en `game.js`). Al cumplir el objetivo pasas al siguiente nivel (+1000 × nivel); si fallas (tiempo agotado o top-out) reintentas el mismo nivel.
