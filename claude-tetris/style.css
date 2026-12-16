@@ -202,6 +202,108 @@ kbd {
   background: var(--accent-hover);
 }
 
+/* ---- Menú de pausa ---- */
+#pause-title {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 4px;
+  color: var(--accent);
+}
+
+.pause-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.pause-section[hidden] {
+  display: none;
+}
+
+.menu-btn,
+.level-picker {
+  width: 210px;
+  background: var(--board-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.menu-btn:hover,
+.menu-btn:focus-visible,
+.level-picker:hover,
+.level-picker:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 8px var(--accent-glow);
+}
+
+#resume-btn {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+.level-picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: default;
+}
+
+.level-picker-label {
+  flex: 1;
+  text-align: left;
+}
+
+.level-picker-value {
+  min-width: 22px;
+  text-align: center;
+  font-family: 'Courier New', Courier, monospace;
+  color: var(--accent);
+}
+
+.level-step-btn {
+  width: 24px;
+  height: 24px;
+  background: var(--kbd-bg);
+  color: var(--text);
+  border: 1px solid var(--kbd-border);
+  border-radius: 4px;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.level-step-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.pause-hint {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.pause-controls-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text);
+  text-align: left;
+}
+
 /* ---- Toggle de tema ---- */
 .theme-toggle {
   position: fixed;

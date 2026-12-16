@@ -248,7 +248,7 @@ let savedTheme = 'dark';
 try { savedTheme = localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark'; } catch (error) {}
 applyTheme(savedTheme);
 
-let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, singleRewardPending;
+let board, current, next, score, lines, level, baseLevel, paused, gameOver, lastTime, dropAccum, dropInterval, animId, singleRewardPending;
 let specialPiecePending, nextSpecialPieceAtLines, freezeRemainingMilliseconds;
 let comboCount, backToBackActive, lastActionWasRotation;
 let announcements, flash;
@@ -643,7 +643,7 @@ function clearLines(tSpinDetected) {
     lines += cleared;
     levelClearedLines += cleared;
     if (gameMode === CLASSIC_MODE) {
-      level = Math.floor(lines / LINES_PER_CLASSIC_LEVEL) + 1;
+      level = baseLevel + Math.floor(lines / LINES_PER_CLASSIC_LEVEL);
       dropInterval = computeDropInterval(level);
     }
     scheduleSpecialPiece();
@@ -943,16 +943,18 @@ function endGame(title = 'GAME OVER', isVictory = false) {
 
 function togglePause() {
   if (gameOver) return;
+  if (paused && isShowingPauseControls()) {
+    showPauseMainSection();
+    return;
+  }
   paused = !paused;
-  if (!paused) {
+  if (paused) {
+    cancelAnimationFrame(animId);
+    openPauseMenu();
+  } else {
+    closePauseMenu();
     lastTime = performance.now();
     loop(lastTime);
-  } else {
-    cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayTitle.classList.remove('victory');
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
   }
 }
 
@@ -989,10 +991,11 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  baseLevel = gameMode === CLASSIC_MODE ? effectiveStartingLevel() : 1;
+  level = baseLevel;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  dropInterval = computeDropInterval(level);
   dropAccum = 0;
   singleRewardPending = false;
   specialPiecePending = false;
@@ -1014,16 +1017,21 @@ function init() {
   updateHUD();
   updateModeToggle();
   overlay.classList.add('hidden');
+  closePauseMenu();
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
 document.addEventListener('keydown', e => {
   ensureAudioContext(); // los navegadores exigen un gesto del usuario para iniciar el audio
-  if (e.code === 'KeyP') { togglePause(); return; }
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    if (!e.repeat) togglePause();
+    return;
+  }
   if (e.code === 'KeyM') { toggleMute(); return; }
   if (e.code === 'KeyC') { toggleGameMode(); return; }
-  if (paused || gameOver) return;
+  if (paused) { handlePauseMenuKey(e); return; }
+  if (gameOver || isKeyBlockedUntilRelease(e)) return;
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) {
@@ -1060,7 +1068,12 @@ function updateModeToggle() {
 
 function toggleGameMode() {
   gameMode = gameMode === CHALLENGE_MODE ? CLASSIC_MODE : CHALLENGE_MODE;
-  challengeLevelIndex = 0;
+  startNewGame();
+}
+
+// Nueva partida desde el nivel inicial elegido en el menú de pausa
+function startNewGame() {
+  challengeLevelIndex = effectiveStartingLevel() - 1;
   init();
 }
 

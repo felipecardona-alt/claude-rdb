@@ -85,8 +85,41 @@
         <button id="restart-btn">Reiniciar</button>
       </div>
     </div>
+
+    <div id="pause-menu" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="overlay-box">
+        <p id="pause-title">PAUSA</p>
+
+        <div id="pause-main" class="pause-section">
+          <button id="resume-btn" class="menu-btn" type="button" data-navigable>Reanudar</button>
+          <button id="pause-restart-btn" class="menu-btn" type="button" data-navigable>Reiniciar</button>
+          <button id="controls-btn" class="menu-btn" type="button" data-navigable>Ver controles</button>
+          <div id="starting-level-picker" class="level-picker" tabindex="0" data-navigable>
+            <span class="level-picker-label">Nivel inicial</span>
+            <button id="level-down-btn" class="level-step-btn" type="button" tabindex="-1" aria-label="Bajar nivel inicial">−</button>
+            <span id="starting-level-value" class="level-picker-value">1</span>
+            <button id="level-up-btn" class="level-step-btn" type="button" tabindex="-1" aria-label="Subir nivel inicial">+</button>
+          </div>
+          <p class="pause-hint"><kbd>↑</kbd><kbd>↓</kbd> elegir · <kbd>Enter</kbd> aceptar · <kbd>←</kbd><kbd>→</kbd> nivel · <kbd>P</kbd>/<kbd>Esc</kbd> reanudar</p>
+        </div>
+
+        <div id="pause-controls" class="pause-section" hidden>
+          <ul class="pause-controls-list">
+            <li><kbd>←</kbd><kbd>→</kbd> mover</li>
+            <li><kbd>↑</kbd> / <kbd>X</kbd> rotar</li>
+            <li><kbd>↓</kbd> bajar</li>
+            <li><kbd>Space</kbd> caída</li>
+            <li><kbd>P</kbd> / <kbd>Esc</kbd> pausa</li>
+            <li><kbd>M</kbd> sonido</li>
+            <li><kbd>C</kbd> modo</li>
+          </ul>
+          <button id="controls-back-btn" class="menu-btn" type="button" data-navigable>Volver</button>
+        </div>
+      </div>
+    </div>
   </div>
 
+  <script src="pauseMenu.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
