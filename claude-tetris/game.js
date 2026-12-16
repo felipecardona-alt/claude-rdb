@@ -248,6 +248,28 @@ let savedTheme = 'dark';
 try { savedTheme = localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark'; } catch (error) {}
 applyTheme(savedTheme);
 
+// ---- Skins (logica en skins.js) ----
+const skinSelect = document.getElementById('skin-select');
+const skinCanvasElements = [canvas, nextCanvas];
+
+function redrawForSkin() {
+  if (current) draw();
+  if (next) drawNext();
+}
+
+setActiveSkin(loadSavedSkinId(), skinCanvasElements);
+populateSkinSelect(skinSelect);
+
+skinSelect.addEventListener('change', () => {
+  setActiveSkin(skinSelect.value, skinCanvasElements);
+  saveSkinId(skinSelect.value);
+  redrawForSkin();
+  skinSelect.blur(); // evita que las flechas cambien la seleccion
+});
+
+// Si el selector conserva el foco, sus teclas no deben activar acciones del juego
+skinSelect.addEventListener('keydown', event => event.stopPropagation());
+
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, singleRewardPending;
 let specialPiecePending, nextSpecialPieceAtLines, freezeRemainingMilliseconds;
 let comboCount, backToBackActive, lastActionWasRotation;
@@ -844,13 +866,9 @@ function updateComboStatus() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
+  const skin = getActiveSkin();
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+  skin.drawBlock(context, x, y, skin.colors[colorIndex], size);
   drawBlockGlyph(context, x, y, colorIndex, size);
   context.globalAlpha = 1;
 }
@@ -878,7 +896,7 @@ function updateSpecialStatus() {
 }
 
 function drawGrid() {
-  ctx.strokeStyle = gridColor;
+  ctx.strokeStyle = resolveGridColor(gridColor);
   ctx.lineWidth = 0.5;
   for (let c = 1; c < COLS; c++) {
     ctx.beginPath();

@@ -45,6 +45,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Menú de pausa** (`P` o `Esc`) con Reanudar, Reiniciar, Ver controles y selector de **Nivel inicial** (1–10, guardado en `localStorage`), y **Game Over** con opción de reinicio.
 - **Piezas especiales**: cada 5 líneas aparece una pieza de 1×1 con un efecto que se activa al aterrizar (ver tabla abajo).
 - **Toggle de tema** oscuro (por defecto) / claro, con la preferencia guardada en `localStorage`.
+- **Skins visuales** (selector **SKIN** del panel): Retro (por defecto), Neón (fondo negro y brillo), Pastel (bloques redondeados) y Pixel art (textura 3×3). Se aplican al instante, también en pausa, y se guardan en `localStorage` (`tetris-skin`). Son independientes del tema claro/oscuro.
 
 ### Menú de pausa
 
@@ -224,6 +225,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 ├── index.html      # Estructura del DOM y canvas
 ├── style.css       # Estilos del juego (dark theme)
 ├── highScores.js   # Tabla de récords local (localStorage)
+├── skins.js        # Skins visuales (colores, fondo y dibujo de bloques)
 ├── game.js         # Toda la lógica del Tetris
 ├── pauseMenu.js    # Menú de pausa: botones, nivel inicial y bloqueo de teclas
 └── README.md
@@ -243,6 +245,8 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLORS`       | Paleta de colores por tipo de pieza      | 7 colores             |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
+
+Para crear una skin nueva, añade una entrada a `SKINS` en `skins.js` con `{ name, colors, boardBackground, gridColor, drawBlock(context, x, y, color, size) }`. `colors` debe conservar los mismos índices que `COLORS` (piezas especiales, comodín y basura incluidos); `boardBackground` y `gridColor` en `null` usan los del tema claro/oscuro.
 
 > Si cambias `COLS`, `ROWS` o `BLOCK`, recuerda ajustar también `width` y `height` del `<canvas id="board">` en `index.html` para que coincida (`COLS × BLOCK` × `ROWS × BLOCK`).
 
