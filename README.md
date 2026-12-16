@@ -5,7 +5,7 @@ Colección de microproyectos web hechos con HTML5 + JavaScript vanilla. Cada pro
 | Proyecto | Carpeta | Descripción |
 |----------|---------|-------------|
 | Asteroids | [`asteroids/`](asteroids/) | Clon del clásico arcade en Canvas |
-| Tetris | `tetris/` | _Próximamente_ |
+| Tetris | [`tetris/`](claude-tetris/) | Clásico juego de bloques con piezas especiales, bonificaciones y modo desafío |
 
 ## Cómo ejecutar un proyecto
 
