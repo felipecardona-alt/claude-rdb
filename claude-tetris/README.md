@@ -91,6 +91,10 @@ Pulsa `C` (o el botón **Modo**) para alternar entre Clásico y Desafío. En Des
 | 9 | Niebla inversa | Limpiar 15 líneas | Invisibles + rotación inversa |
 | 10 | Final | Sobrevivir 120 s | Basura cada 10 s + rotación inversa |
 
+### Récords locales
+
+Al cargar la página aparece una pantalla de inicio con la tabla de récords, "Mejor combo" y "Máx. líneas" de todas las partidas. Pulsa **Jugar** (o `Enter` / `Espacio`) para empezar. Al terminar la partida, si la puntuación entra en el top 5 se muestra "¡Nuevo récord!" y un campo de nombre (máx. 12 caracteres; vacío = "Anónimo"); `Enter` o **Guardar** lo registra y se resalta en la tabla. Los datos (`{ name, score, lines, bestCombo, mode, date }`) se guardan en `localStorage` (`tetris-high-scores`); **Borrar récords** los elimina tras confirmar. La lógica vive en `highScores.js`.
+
 ---
 
 ## Cómo ejecutar el juego
@@ -133,6 +137,8 @@ Después abre `http://localhost:8000` en el navegador.
 | `↓`       | Soft drop (bajar más rápido)      |
 | `Espacio` | Hard drop (caída instantánea)     |
 | `P`       | Pausar / reanudar                 |
+| `Enter` / `Espacio` | Empezar desde la pantalla de inicio |
+| `Enter`   | Guardar el nombre en un récord    |
 
 ---
 
@@ -206,6 +212,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 03-tetris/
 ├── index.html      # Estructura del DOM y canvas
 ├── style.css       # Estilos del juego (dark theme)
+├── highScores.js   # Tabla de récords local (localStorage)
 ├── game.js         # Toda la lógica del Tetris (~300 líneas)
 └── README.md
 ```
