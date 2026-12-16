@@ -51,8 +51,14 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden; /* el juego ocupa siempre la pantalla: sin scroll */
   user-select: none;
+}
+
+html {
+  overflow: hidden;
 }
 
 .wrapper {
@@ -61,13 +67,13 @@ body {
 
 .game-title {
   text-align: center;
-  font-size: 40px;
+  font-size: clamp(24px, 5vh, 40px);
   font-weight: 800;
   letter-spacing: 12px;
   text-indent: 12px;
   color: var(--accent);
   text-shadow: 0 0 18px var(--accent-glow);
-  margin-bottom: 20px;
+  margin-bottom: clamp(6px, 1.5vh, 20px);
 }
 
 .game-container {
@@ -78,6 +84,11 @@ body {
 
 #board {
   display: block;
+  /* se escala con la altura de la ventana para verse completo sin scroll */
+  height: min(600px, calc(100vh - 110px));
+  height: min(600px, calc(100dvh - 110px));
+  width: auto;
+  aspect-ratio: 1 / 2;
   border: 1px solid var(--border);
   background: var(--board-bg);
   border-radius: 4px;
@@ -91,6 +102,18 @@ body {
   flex-direction: column;
   gap: 20px;
   padding-top: 4px;
+  max-height: min(600px, calc(100dvh - 110px));
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.panel-settings {
+  align-items: stretch;
+}
+
+.panel-settings .mode-toggle,
+.panel-settings .skin-select {
+  width: 100%;
 }
 
 .panel-section {
@@ -116,6 +139,10 @@ body {
 
 #next-canvas {
   display: block;
+  flex-shrink: 0;
+  align-self: flex-start;
+  width: 120px;
+  height: 120px;
   border: 1px solid var(--border);
   background: var(--board-bg);
   border-radius: 4px;

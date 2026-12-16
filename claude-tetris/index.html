@@ -24,6 +24,28 @@
   <div class="wrapper">
     <h1 class="game-title">TETRIS</h1>
     <div class="game-container">
+      <aside class="panel panel-settings" aria-label="Ajustes y controles">
+        <button id="mode-toggle" class="mode-toggle" type="button" aria-pressed="false">Modo: Clásico</button>
+
+        <div class="panel-section">
+          <label class="label" for="skin-select">SKIN</label>
+          <select id="skin-select" class="skin-select"></select>
+        </div>
+
+        <div class="panel-section controls">
+          <span class="label">CONTROLS</span>
+          <ul>
+            <li><kbd>←</kbd><kbd>→</kbd> mover</li>
+            <li><kbd>↑</kbd> rotar</li>
+            <li><kbd>↓</kbd> bajar</li>
+            <li><kbd>Space</kbd> caída</li>
+            <li><kbd>P</kbd> / <kbd>Esc</kbd> pausa</li>
+            <li><kbd>M</kbd> sonido</li>
+            <li><kbd>C</kbd> modo</li>
+          </ul>
+        </div>
+      </aside>
+
       <canvas id="board" width="300" height="600"></canvas>
 
       <aside class="panel">
@@ -60,26 +82,6 @@
           <span class="label">COMBO</span>
           <span class="combo-status" id="combo-status">—</span>
         </div>
-
-        <div class="panel-section controls">
-          <span class="label">CONTROLS</span>
-          <ul>
-            <li><kbd>←</kbd><kbd>→</kbd> mover</li>
-            <li><kbd>↑</kbd> rotar</li>
-            <li><kbd>↓</kbd> bajar</li>
-            <li><kbd>Space</kbd> caída</li>
-            <li><kbd>P</kbd> / <kbd>Esc</kbd> pausa</li>
-            <li><kbd>M</kbd> sonido</li>
-            <li><kbd>C</kbd> modo</li>
-          </ul>
-        </div>
-
-        <div class="panel-section">
-          <label class="label" for="skin-select">SKIN</label>
-          <select id="skin-select" class="skin-select"></select>
-        </div>
-
-        <button id="mode-toggle" class="mode-toggle" type="button" aria-pressed="false">Modo: Clásico</button>
       </aside>
     </div>
 
