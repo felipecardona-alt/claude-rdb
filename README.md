@@ -1,49 +1,18 @@
-# Asteroids
+# Microproyectos
 
-Clon del clásico arcade **Asteroids** implementado en canvas HTML5 puro, sin dependencias ni bundler.
+Colección de microproyectos web hechos con HTML5 + JavaScript vanilla. Cada proyecto vive en su propia carpeta y es independiente (sin dependencias compartidas ni build).
 
-## Demo:
+| Proyecto | Carpeta | Descripción |
+|----------|---------|-------------|
+| Asteroids | [`asteroids/`](asteroids/) | Clon del clásico arcade en Canvas |
+| Tetris | [`tetris/`](claude-tetris/) | Clásico juego de bloques con piezas especiales, bonificaciones y modo desafío |
 
-[Asteroids demo](https://klerith.github.io/claude-asteroids/)
+## Cómo ejecutar un proyecto
 
-## Descripción del juego
+Entra a la carpeta del proyecto y abre su `index.html` en el navegador, o sírvelo con `npx serve .`. Cada carpeta tiene su propio `README.md` y `CLAUDE.md`.
 
-Nave espacial en un campo de asteroides con envolvimiento de bordes (el espacio es toroidal). Destruye asteroides para sumar puntos: los grandes se parten en medianos, los medianos en pequeños. Incluye power-ups especiales y tipos de asteroides únicos como la estrella fugaz...
+## Agregar un nuevo proyecto
 
-## Tecnologías
-
-- **HTML5 Canvas** — renderizado 2D
-- **JavaScript (ES6+)** — lógica del juego en un solo archivo `game.js`
-- Sin frameworks, sin bundler, sin dependencias
-
-## Cómo correr
-
-Abre `index.html` directamente en el navegador (doble clic), o usa un servidor local:
-
-```bash
-npx serve .
-```
-
-Luego visita `http://localhost:3000`.
-
-## Controles
-
-| Tecla     | Acción     |
-| --------- | ---------- |
-| `←` `→`   | Rotar nave |
-| `↑`       | Propulsar  |
-| `Espacio` | Disparar   |
-
-## Puntuación
-
-| Asteroide | Puntos |
-| --------- | ------ |
-| Grande    | 20     |
-| Mediano   | 50     |
-| Pequeño   | 100    |
-
-## Características
-
-- 3 vidas con invencibilidad temporal al reaparecer (parpadeo)
-- Asteroides se parten en fragmentos más pequeños al ser destruidos
-- Partículas de explosión al destruir asteroides
+1. Crea una carpeta nueva en la raíz (`nombre-del-proyecto/`).
+2. Incluye su propio `README.md`, `index.html` y `src/`.
+3. Agrégalo a la tabla de arriba.
