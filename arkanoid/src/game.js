@@ -17,6 +17,7 @@ const GAME_STATES = {
   GAME_OVER: 'gameOver',
   LEVEL_COMPLETE: 'levelComplete',
   VICTORY: 'victory',
+  PAUSED: 'paused',
 };
 
 class Game {
@@ -24,6 +25,7 @@ class Game {
     this.canvas = canvas;
     this.context = canvas.getContext('2d');
     this.state = GAME_STATES.START;
+    this.stateBeforePause = null;
     this.inputController = new InputController(canvas);
     this.paddle = new Paddle(CANVAS_WIDTH, CANVAS_HEIGHT);
     this.ball = new Ball();
@@ -40,6 +42,16 @@ class Game {
     this.highScore = this.highScoreStorage.load();
     this.lastTimestamp = 0;
     this.loop = this.loop.bind(this);
+    this.bindFocusEvents();
+  }
+
+  bindFocusEvents() {
+    window.addEventListener('blur', () => this.pause());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        this.pause();
+      }
+    });
   }
 
   start() {
@@ -58,6 +70,10 @@ class Game {
   }
 
   update(deltaTime) {
+    this.handlePauseRequest();
+    if (this.state === GAME_STATES.PAUSED) {
+      return;
+    }
     this.updateExplosions(deltaTime);
     if (this.isPaddleActive()) {
       this.paddle.update(deltaTime, this.inputController);
@@ -73,6 +89,36 @@ class Game {
     } else {
       this.updateFinished();
     }
+  }
+
+  handlePauseRequest() {
+    if (!this.inputController.consumePauseRequest()) {
+      return;
+    }
+    if (this.state === GAME_STATES.PAUSED) {
+      this.resume();
+    } else {
+      this.pause();
+    }
+  }
+
+  canPause() {
+    return this.state === GAME_STATES.SERVING || this.state === GAME_STATES.PLAYING;
+  }
+
+  pause() {
+    if (!this.canPause()) {
+      return;
+    }
+    this.stateBeforePause = this.state;
+    this.state = GAME_STATES.PAUSED;
+    this.inputController.consumeLaunchRequest();
+  }
+
+  resume() {
+    this.state = this.stateBeforePause;
+    this.stateBeforePause = null;
+    this.inputController.consumeLaunchRequest();
   }
 
   updateExplosions(deltaTime) {

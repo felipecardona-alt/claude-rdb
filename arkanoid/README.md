@@ -31,8 +31,11 @@ Las formas están en `src/systems/levelDefinitions.js`.
 |--------|---------|
 | Mover la pala | Mouse, flechas izquierda/derecha o A/D |
 | Lanzar la bola, empezar, pasar de nivel o reiniciar | Espacio o clic izquierdo |
+| Pausar y reanudar | `P` o `Esc` |
 
 La pala sigue al último dispositivo que uses, mouse o teclado.
+
+Solo se puede pausar mientras la bola está sobre la pala o en juego. El juego también se pausa solo al cambiar de pestaña o ventana, y se reanuda únicamente con `P` o `Esc` (el clic y Espacio no reanudan).
 
 ## Cómo ejecutar
 

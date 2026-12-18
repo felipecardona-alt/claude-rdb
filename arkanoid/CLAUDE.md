@@ -24,7 +24,7 @@ src/systems/   inputController.js (mouse + keyboard, last used device wins) · c
                levelDefinitions.js (LEVEL_DEFINITIONS: name, shape matrix, resistantRatio per level) · levelLayout.js (LevelBuilder)
                levelDifficulty.js (LevelDifficulty: ball speed per level, MAX_LIVES) · soundPlayer.js · highScoreStorage.js (localStorage with memory fallback)
                explosionFrameBuilder.js (cached explosion frames, tints the gray one)
-src/ui/        hud.js (score, high score, lives, level) · screenRenderer.js (start, level complete, game over and victory screens)
+src/ui/        hud.js (score, high score, lives, level) · screenRenderer.js (start, level complete, game over, victory and pause screens)
 ```
 
 ### Where new code goes
@@ -33,10 +33,10 @@ General clean-code rules live in the root `CLAUDE.md`. Folder mapping for this p
 
 Key points:
 
-- **State machine**: `GAME_STATES` = `start | serving | playing | levelComplete | gameOver | victory`. `start` and the end states restart with Space or click. `serving` keeps the ball on the paddle until launch. `levelComplete` shows the transition screen and loads the next level with Space or click. Clearing the last level goes to `victory`.
+- **State machine**: `GAME_STATES` = `start | serving | playing | levelComplete | gameOver | victory | paused`. `start` and the end states restart with Space or click. `serving` keeps the ball on the paddle until launch. `paused` is reachable only from `serving` and `playing` (P or Esc, or when the tab/window loses focus); `Game.stateBeforePause` stores where to return. Only P or Esc resume. While paused, `update` freezes everything, and pausing/resuming discards any pending launch request. `levelComplete` shows the transition screen and loads the next level with Space or click. Clearing the last level goes to `victory`.
 - **Levels**: `LEVEL_DEFINITIONS` holds one entry per level (`#` = brick, `.` = gap, 12 columns). `LevelBuilder.build(levelNumber)` colors bricks by row and turns `round(ratio × total)` random bricks into resistant `gray` ones. Clearing a level (except the last) gives +1 life, capped by `MAX_LIVES`. Score and lives carry over; a new game restarts at level 1.
 - **Game loop**: `requestAnimationFrame` → `update(deltaTime)` (seconds, capped by `MAX_DELTA_TIME`) then `render()`.
-- **Input**: `InputController.consumeLaunchRequest()` is consume-once (Space or left click). The paddle follows the mouse or the keyboard, whichever was used last.
+- **Input**: `InputController.consumeLaunchRequest()` is consume-once (Space or left click); `consumePauseRequest()` works the same for P or Esc and ignores key repeat. The paddle follows the mouse or the keyboard, whichever was used last.
 - **Collisions**: only one brick per frame, the one with the largest overlap. The bounce axis is the one with the smaller overlap.
 - **Ball speed** is set per level by `LevelDifficulty.ballSpeedForLevel` (320 + 35 px/s per level, capped by `MAX_BALL_SPEED`) and passed to `Ball.launch(speed)`. It stays constant within a level; only the direction changes.
 - **High score**: key `ladrillazo:highScore`, saved when a game ends. If `localStorage` fails it lives in memory for the session.
