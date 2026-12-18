@@ -28,7 +28,7 @@ class Game {
     this.bricks = LevelBuilder.build();
     this.explosions = [];
     this.soundPlayer = new SoundPlayer();
-    this.hud = new Hud(CANVAS_WIDTH);
+    this.hud = new Hud(CANVAS_WIDTH, INITIAL_LIVES);
     this.screenRenderer = new ScreenRenderer(CANVAS_WIDTH, CANVAS_HEIGHT);
     this.score = 0;
     this.lives = INITIAL_LIVES;
