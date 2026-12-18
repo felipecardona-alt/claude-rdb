@@ -1,0 +1,21 @@
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: #0b0b14;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#gameCanvas {
+  aspect-ratio: 4 / 3;
+  width: min(100vw, 133.333vh);
+  height: auto;
+  background: #14142b;
+  image-rendering: pixelated;
+  cursor: none;
+}
