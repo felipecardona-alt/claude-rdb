@@ -1,0 +1,191 @@
+const CANVAS_WIDTH = 640;
+const CANVAS_HEIGHT = 480;
+const MILLISECONDS_PER_SECOND = 1000;
+const MAX_DELTA_TIME = 0.05;
+const BACKGROUND_COLOR = '#14142b';
+const LOADING_TEXT = 'Cargando…';
+const LOADING_FONT = '20px monospace';
+const LOADING_COLOR = '#ffffff';
+const INITIAL_LIVES = 3;
+
+const GAME_STATES = {
+  START: 'start',
+  SERVING: 'serving',
+  PLAYING: 'playing',
+  GAME_OVER: 'gameOver',
+  VICTORY: 'victory',
+};
+
+class Game {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.context = canvas.getContext('2d');
+    this.state = GAME_STATES.START;
+    this.inputController = new InputController(canvas);
+    this.paddle = new Paddle(CANVAS_WIDTH, CANVAS_HEIGHT);
+    this.ball = new Ball();
+    this.ball.attachToPaddle(this.paddle);
+    this.bricks = LevelBuilder.build();
+    this.explosions = [];
+    this.soundPlayer = new SoundPlayer();
+    this.hud = new Hud(CANVAS_WIDTH, INITIAL_LIVES);
+    this.screenRenderer = new ScreenRenderer(CANVAS_WIDTH, CANVAS_HEIGHT);
+    this.score = 0;
+    this.lives = INITIAL_LIVES;
+    this.highScoreStorage = new HighScoreStorage();
+    this.highScore = this.highScoreStorage.load();
+    this.lastTimestamp = 0;
+    this.loop = this.loop.bind(this);
+  }
+
+  start() {
+    requestAnimationFrame((timestamp) => {
+      this.lastTimestamp = timestamp;
+      requestAnimationFrame(this.loop);
+    });
+  }
+
+  loop(timestamp) {
+    const elapsedSeconds = (timestamp - this.lastTimestamp) / MILLISECONDS_PER_SECOND;
+    this.lastTimestamp = timestamp;
+    this.update(Math.min(elapsedSeconds, MAX_DELTA_TIME));
+    this.render();
+    requestAnimationFrame(this.loop);
+  }
+
+  update(deltaTime) {
+    this.updateExplosions(deltaTime);
+    if (this.isPaddleActive()) {
+      this.paddle.update(deltaTime, this.inputController);
+    }
+    if (this.state === GAME_STATES.START) {
+      this.updateStart();
+    } else if (this.state === GAME_STATES.SERVING) {
+      this.updateServing();
+    } else if (this.state === GAME_STATES.PLAYING) {
+      this.updatePlaying(deltaTime);
+    } else {
+      this.updateFinished();
+    }
+  }
+
+  updateExplosions(deltaTime) {
+    this.explosions.forEach((explosion) => explosion.update(deltaTime));
+    this.explosions = this.explosions.filter((explosion) => !explosion.isFinished);
+  }
+
+  isPaddleActive() {
+    return this.state !== GAME_STATES.GAME_OVER && this.state !== GAME_STATES.VICTORY;
+  }
+
+  updateStart() {
+    this.ball.attachToPaddle(this.paddle);
+    if (this.inputController.consumeLaunchRequest()) {
+      this.startNewGame();
+    }
+  }
+
+  updateFinished() {
+    if (this.inputController.consumeLaunchRequest()) {
+      this.startNewGame();
+    }
+  }
+
+  startNewGame() {
+    this.score = 0;
+    this.lives = INITIAL_LIVES;
+    this.bricks = LevelBuilder.build();
+    this.explosions = [];
+    this.ball.attachToPaddle(this.paddle);
+    this.state = GAME_STATES.SERVING;
+  }
+
+  updateServing() {
+    this.ball.attachToPaddle(this.paddle);
+    if (this.inputController.consumeLaunchRequest()) {
+      this.ball.launch();
+      this.state = GAME_STATES.PLAYING;
+    }
+  }
+
+  updatePlaying(deltaTime) {
+    this.ball.update(deltaTime);
+    if (this.ball.bounceOffWalls(CANVAS_WIDTH)) {
+      this.soundPlayer.playBounce();
+    }
+    if (this.ball.bounceOffPaddle(this.paddle)) {
+      this.soundPlayer.playBounce();
+    }
+    this.handleBrickCollision();
+    if (this.ball.hasFallenBelow(CANVAS_HEIGHT)) {
+      this.loseLife();
+    }
+  }
+
+  handleBrickCollision() {
+    const collidedBrick = CollisionDetector.findDeepestCollision(this.ball, this.getAliveBricks());
+    if (collidedBrick === null) {
+      return;
+    }
+    this.ball.bounceOffBrick(collidedBrick);
+    const wasDestroyed = collidedBrick.hit();
+    if (wasDestroyed) {
+      this.score += collidedBrick.points;
+      this.explosions.push(new Explosion(collidedBrick));
+      this.soundPlayer.playBreak();
+    } else {
+      this.soundPlayer.playBounce();
+    }
+    if (this.getAliveBricks().length === 0) {
+      this.finishGame(GAME_STATES.VICTORY);
+    }
+  }
+
+  finishGame(finalState) {
+    this.state = finalState;
+    if (this.score > this.highScore) {
+      this.highScore = this.score;
+      this.highScoreStorage.save(this.highScore);
+    }
+  }
+
+  getAliveBricks() {
+    return this.bricks.filter((brick) => brick.isAlive);
+  }
+
+  loseLife() {
+    this.lives -= 1;
+    if (this.lives <= 0) {
+      this.finishGame(GAME_STATES.GAME_OVER);
+    } else {
+      this.state = GAME_STATES.SERVING;
+    }
+  }
+
+  render() {
+    this.drawBackground();
+    if (!ssLoaded) {
+      this.drawLoadingMessage();
+      return;
+    }
+    this.bricks.forEach((brick) => brick.draw(this.context));
+    this.explosions.forEach((explosion) => explosion.draw(this.context));
+    this.paddle.draw(this.context);
+    this.ball.draw(this.context);
+    this.hud.draw(this.context, this.score, this.highScore, this.lives);
+    this.screenRenderer.draw(this.context, this.state, this.score, this.highScore);
+  }
+
+  drawBackground() {
+    this.context.fillStyle = BACKGROUND_COLOR;
+    this.context.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+  }
+
+  drawLoadingMessage() {
+    this.context.fillStyle = LOADING_COLOR;
+    this.context.font = LOADING_FONT;
+    this.context.textAlign = 'center';
+    this.context.textBaseline = 'middle';
+    this.context.fillText(LOADING_TEXT, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
+  }
+}

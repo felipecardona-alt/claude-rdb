@@ -1,6 +1,6 @@
 # SPEC 01 — Ladrillazo: MVP jugable
 
-> **Status:** Borrador
+> **Status:** Implementado
 > **Depends on:** Ninguna
 > **Date:** 2026-12-18
 > **Objective:** Construir en `arkanoid/` un juego original de ladrillos llamado Ladrillazo, con un nivel, 3 vidas, puntaje y récord en `localStorage`, jugable de inicio a fin en el navegador.
@@ -96,6 +96,9 @@ Convenciones:
 - Ladrillo dibujado a 48 × 24 (el sprite mide 32 × 16, escala 1.5). 12 columnas = 576 px, con margen lateral de 32 px.
 - Bola dibujada a 16 × 16 (radio de colisión 8). Pala dibujada a 96 × 14 (el sprite mide 162 × 14).
 - Velocidad de la bola constante: 320 px/s. Ángulo máximo de salida desde la pala: 60° respecto a la vertical.
+- Lanzamiento de la bola desde `SERVING`: ángulo aleatorio entre -20° y 20° respecto a la vertical, hacia arriba.
+- Velocidad de la pala con teclado: 480 px/s.
+- Fuente de control de la pala: gana el último dispositivo usado. Un movimiento del mouse activa el modo mouse. Pulsar una tecla de dirección activa el modo teclado.
 - Todos los números anteriores viven como constantes con nombre en el archivo de la clase que configuran.
 
 ---
@@ -145,31 +148,33 @@ Pasos. Cada uno deja el juego ejecutable.
 
 ## Criterios de aceptación
 
-- [ ] `index.html` abre sin errores ni advertencias en la consola del navegador.
-- [ ] El título de la pestaña y el texto de la pantalla de inicio dicen "Ladrillazo".
-- [ ] El mouse mueve la pala y esta no sale de los bordes del canvas.
-- [ ] Las flechas izquierda/derecha y A/D mueven la pala.
-- [ ] Con la bola sobre la pala, Espacio o clic izquierdo la lanzan hacia arriba.
-- [ ] La bola rebota en las paredes laterales y en el techo.
-- [ ] Un impacto en el borde izquierdo de la pala desvía la bola a la izquierda y uno en el borde derecho a la derecha.
-- [ ] La velocidad de la bola se mantiene en 320 px/s en todos los rebotes.
-- [ ] Un ladrillo de color desaparece al primer golpe y suma sus puntos exactos (50, 40, 30, 20 o 10 según la fila).
-- [ ] Un ladrillo `gray` sobrevive al primer golpe, desaparece al segundo y suma 60.
-- [ ] Destruir un ladrillo reproduce `break-sound.mp3` y una animación de explosión del color del ladrillo.
-- [ ] Rebotar en pared, pala o ladrillo resistente reproduce `ball-bounce.mp3`.
-- [ ] Si la bola cae por abajo, las vidas bajan en 1 y la bola vuelve sobre la pala.
-- [ ] Al perder la tercera vida aparece la pantalla de fin de partida con el puntaje final.
-- [ ] Al destruir todos los ladrillos aparece la pantalla de victoria.
-- [ ] Desde fin de partida o victoria, Espacio o clic inician una partida nueva con 3 vidas, puntaje 0 y el muro completo.
-- [ ] El HUD muestra puntaje, récord y vidas, y se actualiza en cada cambio.
-- [ ] Si el puntaje final supera el récord, `localStorage['ladrillazo:highScore']` guarda el nuevo valor.
-- [ ] Al recargar la página, el récord anterior se muestra en el HUD.
-- [ ] Con `localStorage` bloqueado, el juego sigue funcionando sin errores y el récord vive solo durante la sesión.
-- [ ] Al redimensionar la ventana, el canvas conserva su proporción 4:3 y el mouse sigue alineado con la pala.
-- [ ] Cada clase está en su propio archivo en camelCase y todos los scripts están registrados en `index.html` antes de `src/main.js`.
-- [ ] No hay identificadores abreviados (`ctx`, `dt`, `vx`) en `src/`.
-- [ ] El árbol de `arkanoid/CLAUDE.md` y `arkanoid/README.md` coincide con los archivos reales.
-- [ ] El `README.md` raíz lista Ladrillazo en su tabla.
+- [x] `index.html` abre sin errores ni advertencias en la consola del navegador.
+- [x] El título de la pestaña y el texto de la pantalla de inicio dicen "Ladrillazo".
+- [x] El mouse mueve la pala y esta no sale de los bordes del canvas.
+- [x] Las flechas izquierda/derecha y A/D mueven la pala.
+- [x] Con la bola sobre la pala, Espacio o clic izquierdo la lanzan hacia arriba, con un ángulo entre -20° y 20° respecto a la vertical.
+- [x] Si se mueve el mouse tras usar el teclado, la pala sigue al mouse, y si se pulsa una flecha o A/D tras usar el mouse, la pala sigue al teclado.
+- [x] Con teclado, la pala se mueve a 480 px/s.
+- [x] La bola rebota en las paredes laterales y en el techo.
+- [x] Un impacto en el borde izquierdo de la pala desvía la bola a la izquierda y uno en el borde derecho a la derecha.
+- [x] La velocidad de la bola se mantiene en 320 px/s en todos los rebotes.
+- [x] Un ladrillo de color desaparece al primer golpe y suma sus puntos exactos (50, 40, 30, 20 o 10 según la fila).
+- [x] Un ladrillo `gray` sobrevive al primer golpe, desaparece al segundo y suma 60.
+- [x] Destruir un ladrillo reproduce `break-sound.mp3` y una animación de explosión del color del ladrillo.
+- [x] Rebotar en pared, pala o ladrillo resistente reproduce `ball-bounce.mp3`.
+- [x] Si la bola cae por abajo, las vidas bajan en 1 y la bola vuelve sobre la pala.
+- [x] Al perder la tercera vida aparece la pantalla de fin de partida con el puntaje final.
+- [x] Al destruir todos los ladrillos aparece la pantalla de victoria.
+- [x] Desde fin de partida o victoria, Espacio o clic inician una partida nueva con 3 vidas, puntaje 0 y el muro completo.
+- [x] El HUD muestra puntaje, récord y vidas, y se actualiza en cada cambio.
+- [x] Si el puntaje final supera el récord, `localStorage['ladrillazo:highScore']` guarda el nuevo valor.
+- [x] Al recargar la página, el récord anterior se muestra en el HUD.
+- [x] Con `localStorage` bloqueado, el juego sigue funcionando sin errores y el récord vive solo durante la sesión.
+- [x] Al redimensionar la ventana, el canvas conserva su proporción 4:3 y el mouse sigue alineado con la pala.
+- [x] Cada clase está en su propio archivo en camelCase y todos los scripts están registrados en `index.html` antes de `src/main.js`.
+- [x] No hay identificadores abreviados (`ctx`, `dt`, `vx`) en `src/`.
+- [x] El árbol de `arkanoid/CLAUDE.md` y `arkanoid/README.md` coincide con los archivos reales.
+- [x] El `README.md` raíz lista Ladrillazo en su tabla.
 
 ---
 
@@ -185,6 +190,9 @@ Pasos. Cada uno deja el juego ejecutable.
 - **Sí:** ladrillos resistentes de 2 golpes. Se eligió explícitamente. Aprovecha el sprite `gray` y añade el estado `hitsRemaining`.
 - **No:** power-ups. Merecen su propia spec con sus sprites y reglas.
 - **Sí:** mouse más teclado. El mouse es lo natural en escritorio y el teclado da una alternativa.
+- **Sí:** gana el último dispositivo de entrada usado (mouse o teclado). Evita que uno bloquee al otro y no requiere configuración.
+- **Sí:** lanzamiento con ángulo aleatorio de ±20°. Evita partidas idénticas sin comprometer el control del jugador.
+- **Sí:** pala a 480 px/s con teclado. Es más ágil que la bola (320 px/s) y cruza el canvas en poco más de 1 s.
 - **Sí:** velocidad de bola constante. Simplifica el MVP. La aceleración queda para niveles futuros.
 - **Sí:** resolución lógica fija con escalado CSS. Evita lógica de layout y deja la física independiente del tamaño de la ventana.
 - **Sí:** `deltaTime` en segundos para el movimiento. La velocidad no depende de la tasa de refresco.

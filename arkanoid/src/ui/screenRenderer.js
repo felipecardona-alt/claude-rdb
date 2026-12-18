@@ -1,0 +1,63 @@
+const SCREEN_OVERLAY_COLOR = 'rgba(11, 11, 20, 0.75)';
+const SCREEN_TEXT_COLOR = '#ffffff';
+const SCREEN_TITLE_FONT = 'bold 48px monospace';
+const SCREEN_SUBTITLE_FONT = '20px monospace';
+const SCREEN_DETAIL_FONT = '16px monospace';
+const SCREEN_TITLE_OFFSET_Y = -40;
+const SCREEN_SUBTITLE_OFFSET_Y = 10;
+const SCREEN_DETAIL_OFFSET_Y = 50;
+const SCREEN_PROMPT_OFFSET_Y = 80;
+const RESTART_PROMPT = 'Espacio o clic para jugar';
+
+class ScreenRenderer {
+  constructor(canvasWidth, canvasHeight) {
+    this.canvasWidth = canvasWidth;
+    this.canvasHeight = canvasHeight;
+  }
+
+  draw(context, state, score, highScore) {
+    if (state === GAME_STATES.START) {
+      this.drawStartScreen(context, highScore);
+    } else if (state === GAME_STATES.GAME_OVER) {
+      this.drawGameOverScreen(context, score, highScore);
+    } else if (state === GAME_STATES.VICTORY) {
+      this.drawVictoryScreen(context, score, highScore);
+    }
+  }
+
+  drawStartScreen(context, highScore) {
+    this.drawOverlay(context);
+    this.drawText(context, 'Ladrillazo', SCREEN_TITLE_FONT, SCREEN_TITLE_OFFSET_Y);
+    this.drawText(context, RESTART_PROMPT, SCREEN_SUBTITLE_FONT, SCREEN_SUBTITLE_OFFSET_Y);
+    this.drawText(context, `Récord: ${highScore}`, SCREEN_DETAIL_FONT, SCREEN_DETAIL_OFFSET_Y);
+  }
+
+  drawGameOverScreen(context, score, highScore) {
+    this.drawOverlay(context);
+    this.drawText(context, 'Fin de la partida', SCREEN_TITLE_FONT, SCREEN_TITLE_OFFSET_Y);
+    this.drawText(context, `Puntaje final: ${score}`, SCREEN_SUBTITLE_FONT, SCREEN_SUBTITLE_OFFSET_Y);
+    this.drawText(context, `Récord: ${highScore}`, SCREEN_DETAIL_FONT, SCREEN_DETAIL_OFFSET_Y);
+    this.drawText(context, RESTART_PROMPT, SCREEN_DETAIL_FONT, SCREEN_PROMPT_OFFSET_Y);
+  }
+
+  drawVictoryScreen(context, score, highScore) {
+    this.drawOverlay(context);
+    this.drawText(context, '¡Victoria!', SCREEN_TITLE_FONT, SCREEN_TITLE_OFFSET_Y);
+    this.drawText(context, `Puntaje final: ${score}`, SCREEN_SUBTITLE_FONT, SCREEN_SUBTITLE_OFFSET_Y);
+    this.drawText(context, `Récord: ${highScore}`, SCREEN_DETAIL_FONT, SCREEN_DETAIL_OFFSET_Y);
+    this.drawText(context, RESTART_PROMPT, SCREEN_DETAIL_FONT, SCREEN_PROMPT_OFFSET_Y);
+  }
+
+  drawOverlay(context) {
+    context.fillStyle = SCREEN_OVERLAY_COLOR;
+    context.fillRect(0, 0, this.canvasWidth, this.canvasHeight);
+  }
+
+  drawText(context, text, font, offsetY) {
+    context.fillStyle = SCREEN_TEXT_COLOR;
+    context.font = font;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText(text, this.canvasWidth / 2, this.canvasHeight / 2 + offsetY);
+  }
+}
