@@ -22,11 +22,9 @@ src/ui/        hud.js (HUD and overlays) · menu.js (start screen and game-over 
 src/main.js    game loop and startup
 ```
 
-### Code organization rule (clean code)
+### Where new code goes
 
-- **Never grow a file with unrelated responsibilities.** New features go in their own file, in the folder matching their role (new entity → `src/entities/<name>.js`; new HUD/screen → `src/ui/`; new game-flow logic → `src/game/`; generic helper → `src/core/`). Do not put new code in `main.js`.
-- One class per file, named in camelCase after the class (`powerUp.js` → `PowerUp`); constants live in the file of the thing they configure.
-- Register every new file with a `<script>` tag in `index.html`, in dependency order (before `src/main.js`), and update the tree above.
+General clean-code rules live in the root `CLAUDE.md`. Folder mapping for this project: new entity → `src/entities/<name>.js`; new HUD/screen → `src/ui/`; new game-flow logic → `src/game/`; generic helper → `src/core/`. Register new files in `index.html` and update the tree above.
 
 Key points:
 
@@ -37,7 +35,4 @@ Key points:
 - **Input**: `heldKeys` holds held state; `justPressedKeys` + `consumeJustPressed(code)` gives edge-triggered, consume-once input (used for shooting/restart). Note `consumeJustPressed()` clears the flag when read.
 - Levels: `nextLevel()` spawns `3 + level` large asteroids; `initGame()` starts with 4.
 
-## Conventions
-
-- **Commits** (git flow): start with a gitmoji, then the type (`feat`, `fix`, `refactor`, `chore`, `docs`, ...), then a short title (aim for ≤ 50 characters, imperative, lowercase). Example: `✨ feat: add fixed-shape large asteroid`. Prefer separate commits per type instead of mixing `feat` and `refactor`.
-- **Naming** (clean code): no abbreviated identifiers (use `deltaTime`, `context`, `velocityX`, not `dt`, `ctx`, `vx`); use named constants instead of magic numbers and keep methods small and focused. Keep the names in this file in sync with the code in `src/`.
+Commit and naming conventions: see the root `CLAUDE.md`. Keep the names in this file in sync with the code in `src/`.
