@@ -1,18 +1,21 @@
 const CANVAS_WIDTH = 640;
 const CANVAS_HEIGHT = 480;
 const MILLISECONDS_PER_SECOND = 1000;
-const MAX_DELTA_TIME = 0.05;
+const MIN_SIMULATED_FRAMES_PER_SECOND = 30;
+const MAX_DELTA_TIME = 1 / MIN_SIMULATED_FRAMES_PER_SECOND;
 const BACKGROUND_COLOR = '#14142b';
 const LOADING_TEXT = 'Cargando…';
 const LOADING_FONT = '20px monospace';
 const LOADING_COLOR = '#ffffff';
 const INITIAL_LIVES = 3;
+const FIRST_LEVEL = 1;
 
 const GAME_STATES = {
   START: 'start',
   SERVING: 'serving',
   PLAYING: 'playing',
   GAME_OVER: 'gameOver',
+  LEVEL_COMPLETE: 'levelComplete',
   VICTORY: 'victory',
 };
 
@@ -25,10 +28,11 @@ class Game {
     this.paddle = new Paddle(CANVAS_WIDTH, CANVAS_HEIGHT);
     this.ball = new Ball();
     this.ball.attachToPaddle(this.paddle);
-    this.bricks = LevelBuilder.build();
+    this.currentLevel = FIRST_LEVEL;
+    this.bricks = LevelBuilder.build(this.currentLevel);
     this.explosions = [];
     this.soundPlayer = new SoundPlayer();
-    this.hud = new Hud(CANVAS_WIDTH, INITIAL_LIVES);
+    this.hud = new Hud(CANVAS_WIDTH, MAX_LIVES, LEVEL_DEFINITIONS.length);
     this.screenRenderer = new ScreenRenderer(CANVAS_WIDTH, CANVAS_HEIGHT);
     this.score = 0;
     this.lives = INITIAL_LIVES;
@@ -64,6 +68,8 @@ class Game {
       this.updateServing();
     } else if (this.state === GAME_STATES.PLAYING) {
       this.updatePlaying(deltaTime);
+    } else if (this.state === GAME_STATES.LEVEL_COMPLETE) {
+      this.updateLevelComplete();
     } else {
       this.updateFinished();
     }
@@ -75,7 +81,11 @@ class Game {
   }
 
   isPaddleActive() {
-    return this.state !== GAME_STATES.GAME_OVER && this.state !== GAME_STATES.VICTORY;
+    return (
+      this.state !== GAME_STATES.GAME_OVER &&
+      this.state !== GAME_STATES.VICTORY &&
+      this.state !== GAME_STATES.LEVEL_COMPLETE
+    );
   }
 
   updateStart() {
@@ -91,10 +101,31 @@ class Game {
     }
   }
 
+  updateLevelComplete() {
+    if (this.inputController.consumeLaunchRequest()) {
+      this.currentLevel += 1;
+      this.bricks = LevelBuilder.build(this.currentLevel);
+      this.explosions = [];
+      this.ball.attachToPaddle(this.paddle);
+      this.state = GAME_STATES.SERVING;
+    }
+  }
+
+  completeLevel() {
+    if (this.currentLevel >= LEVEL_DEFINITIONS.length) {
+      this.finishGame(GAME_STATES.VICTORY);
+      return;
+    }
+    this.lives = Math.min(this.lives + 1, MAX_LIVES);
+    this.ball.attachToPaddle(this.paddle);
+    this.state = GAME_STATES.LEVEL_COMPLETE;
+  }
+
   startNewGame() {
     this.score = 0;
     this.lives = INITIAL_LIVES;
-    this.bricks = LevelBuilder.build();
+    this.currentLevel = FIRST_LEVEL;
+    this.bricks = LevelBuilder.build(this.currentLevel);
     this.explosions = [];
     this.ball.attachToPaddle(this.paddle);
     this.state = GAME_STATES.SERVING;
@@ -103,7 +134,7 @@ class Game {
   updateServing() {
     this.ball.attachToPaddle(this.paddle);
     if (this.inputController.consumeLaunchRequest()) {
-      this.ball.launch();
+      this.ball.launch(LevelDifficulty.ballSpeedForLevel(this.currentLevel));
       this.state = GAME_STATES.PLAYING;
     }
   }
@@ -137,7 +168,7 @@ class Game {
       this.soundPlayer.playBounce();
     }
     if (this.getAliveBricks().length === 0) {
-      this.finishGame(GAME_STATES.VICTORY);
+      this.completeLevel();
     }
   }
 
@@ -172,8 +203,8 @@ class Game {
     this.explosions.forEach((explosion) => explosion.draw(this.context));
     this.paddle.draw(this.context);
     this.ball.draw(this.context);
-    this.hud.draw(this.context, this.score, this.highScore, this.lives);
-    this.screenRenderer.draw(this.context, this.state, this.score, this.highScore);
+    this.hud.draw(this.context, this.score, this.highScore, this.lives, this.currentLevel);
+    this.screenRenderer.draw(this.context, this.state, this.score, this.highScore, this.currentLevel);
   }
 
   drawBackground() {

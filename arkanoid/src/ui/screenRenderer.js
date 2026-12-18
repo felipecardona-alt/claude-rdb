@@ -8,6 +8,7 @@ const SCREEN_SUBTITLE_OFFSET_Y = 10;
 const SCREEN_DETAIL_OFFSET_Y = 50;
 const SCREEN_PROMPT_OFFSET_Y = 80;
 const RESTART_PROMPT = 'Espacio o clic para jugar';
+const CONTINUE_PROMPT = 'Espacio o clic para continuar';
 
 class ScreenRenderer {
   constructor(canvasWidth, canvasHeight) {
@@ -15,9 +16,11 @@ class ScreenRenderer {
     this.canvasHeight = canvasHeight;
   }
 
-  draw(context, state, score, highScore) {
+  draw(context, state, score, highScore, currentLevel) {
     if (state === GAME_STATES.START) {
       this.drawStartScreen(context, highScore);
+    } else if (state === GAME_STATES.LEVEL_COMPLETE) {
+      this.drawLevelCompleteScreen(context, score, currentLevel);
     } else if (state === GAME_STATES.GAME_OVER) {
       this.drawGameOverScreen(context, score, highScore);
     } else if (state === GAME_STATES.VICTORY) {
@@ -30,6 +33,15 @@ class ScreenRenderer {
     this.drawText(context, 'Ladrillazo', SCREEN_TITLE_FONT, SCREEN_TITLE_OFFSET_Y);
     this.drawText(context, RESTART_PROMPT, SCREEN_SUBTITLE_FONT, SCREEN_SUBTITLE_OFFSET_Y);
     this.drawText(context, `Récord: ${highScore}`, SCREEN_DETAIL_FONT, SCREEN_DETAIL_OFFSET_Y);
+  }
+
+  drawLevelCompleteScreen(context, score, currentLevel) {
+    const nextLevel = LEVEL_DEFINITIONS[currentLevel];
+    this.drawOverlay(context);
+    this.drawText(context, `Nivel ${currentLevel} completado`, SCREEN_TITLE_FONT, SCREEN_TITLE_OFFSET_Y);
+    this.drawText(context, `Siguiente: ${nextLevel.name}`, SCREEN_SUBTITLE_FONT, SCREEN_SUBTITLE_OFFSET_Y);
+    this.drawText(context, `Puntaje: ${score}`, SCREEN_DETAIL_FONT, SCREEN_DETAIL_OFFSET_Y);
+    this.drawText(context, CONTINUE_PROMPT, SCREEN_DETAIL_FONT, SCREEN_PROMPT_OFFSET_Y);
   }
 
   drawGameOverScreen(context, score, highScore) {
