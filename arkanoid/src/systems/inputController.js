@@ -6,6 +6,7 @@ const CONTROL_MODES = {
 const LEFT_KEY_CODES = ['ArrowLeft', 'KeyA'];
 const RIGHT_KEY_CODES = ['ArrowRight', 'KeyD'];
 const LAUNCH_KEY_CODE = 'Space';
+const PAUSE_KEYS = ['KeyP', 'Escape'];
 const LEFT_MOUSE_BUTTON = 0;
 
 class InputController {
@@ -15,6 +16,7 @@ class InputController {
     this.mouseX = canvas.width / 2;
     this.pressedKeyCodes = new Set();
     this.launchRequested = false;
+    this.pauseRequested = false;
     this.bindEvents();
   }
 
@@ -42,6 +44,9 @@ class InputController {
     }
     if (event.code === LAUNCH_KEY_CODE && !event.repeat) {
       this.launchRequested = true;
+    }
+    if (PAUSE_KEYS.includes(event.code) && !event.repeat) {
+      this.pauseRequested = true;
     }
     if (this.isDirectionKey(event.code)) {
       this.pressedKeyCodes.add(event.code);
@@ -79,6 +84,12 @@ class InputController {
   consumeLaunchRequest() {
     const wasRequested = this.launchRequested;
     this.launchRequested = false;
+    return wasRequested;
+  }
+
+  consumePauseRequest() {
+    const wasRequested = this.pauseRequested;
+    this.pauseRequested = false;
     return wasRequested;
   }
 }

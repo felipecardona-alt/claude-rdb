@@ -9,6 +9,9 @@ const SCREEN_DETAIL_OFFSET_Y = 50;
 const SCREEN_PROMPT_OFFSET_Y = 80;
 const RESTART_PROMPT = 'Espacio o clic para jugar';
 const CONTINUE_PROMPT = 'Espacio o clic para continuar';
+const PAUSE_TITLE = 'Pausa';
+const PAUSE_HINT = 'P o Esc para continuar';
+const PAUSE_OVERLAY_COLOR = 'rgba(0, 0, 0, 0.6)';
 
 class ScreenRenderer {
   constructor(canvasWidth, canvasHeight) {
@@ -25,7 +28,15 @@ class ScreenRenderer {
       this.drawGameOverScreen(context, score, highScore);
     } else if (state === GAME_STATES.VICTORY) {
       this.drawVictoryScreen(context, score, highScore);
+    } else if (state === GAME_STATES.PAUSED) {
+      this.drawPauseScreen(context);
     }
+  }
+
+  drawPauseScreen(context) {
+    this.drawOverlay(context, PAUSE_OVERLAY_COLOR);
+    this.drawText(context, PAUSE_TITLE, SCREEN_TITLE_FONT, SCREEN_TITLE_OFFSET_Y);
+    this.drawText(context, PAUSE_HINT, SCREEN_SUBTITLE_FONT, SCREEN_SUBTITLE_OFFSET_Y);
   }
 
   drawStartScreen(context, highScore) {
@@ -60,8 +71,8 @@ class ScreenRenderer {
     this.drawText(context, RESTART_PROMPT, SCREEN_DETAIL_FONT, SCREEN_PROMPT_OFFSET_Y);
   }
 
-  drawOverlay(context) {
-    context.fillStyle = SCREEN_OVERLAY_COLOR;
+  drawOverlay(context, color = SCREEN_OVERLAY_COLOR) {
+    context.fillStyle = color;
     context.fillRect(0, 0, this.canvasWidth, this.canvasHeight);
   }
 
