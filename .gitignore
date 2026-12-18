@@ -11,7 +11,10 @@
 .claude/commands/ceiba-*.md
 # Método Ceiba - Auto-injected agent skills
 .github/skills/
-.claude/skills/
+.claude/skills/docx/
+.claude/skills/pdf/
+.claude/skills/pptx/
+.claude/skills/xlsx/
 # Método Ceiba - Metodología exportada (Claude Code)
 .ceiba-metodo/
 # Método Ceiba - Worktrees y script auxiliar
