@@ -6,7 +6,7 @@ Colección de microproyectos web hechos con HTML5 + JavaScript vanilla. Cada pro
 |----------|---------|-------------|
 | Asteroids | [`asteroids/`](asteroids/) | Clon del clásico arcade en Canvas |
 | Tetris | [`tetris/`](claude-tetris/) | Clásico juego de bloques con piezas especiales, bonificaciones y modo desafío |
-| Ladrillazo | [`arkanoid/`](arkanoid/) | Juego de ladrillos original con un nivel, 3 vidas, puntaje y récord guardado en el navegador |
+| Ladrillazo | [`arkanoid/`](arkanoid/) | Juego de ladrillos original con 5 niveles de dificultad creciente, vidas, puntaje y récord guardado en el navegador |
 
 ## Cómo ejecutar un proyecto
 

@@ -1,6 +1,5 @@
 const BALL_SIZE = 16;
 const BALL_RADIUS = 8;
-const BALL_SPEED = 320;
 const MAX_PADDLE_BOUNCE_ANGLE_DEGREES = 60;
 const MAX_LAUNCH_ANGLE_DEGREES = 20;
 const DEGREES_TO_RADIANS = Math.PI / 180;
@@ -12,6 +11,7 @@ class Ball {
     this.y = 0;
     this.velocityX = 0;
     this.velocityY = 0;
+    this.speed = 0;
   }
 
   attachToPaddle(paddle) {
@@ -21,14 +21,15 @@ class Ball {
     this.velocityY = 0;
   }
 
-  launch() {
+  launch(speed) {
+    this.speed = speed;
     const launchAngle = (Math.random() * 2 - 1) * MAX_LAUNCH_ANGLE_DEGREES * DEGREES_TO_RADIANS;
     this.setDirectionFromAngle(launchAngle);
   }
 
   setDirectionFromAngle(angleFromVertical) {
-    this.velocityX = BALL_SPEED * Math.sin(angleFromVertical);
-    this.velocityY = -BALL_SPEED * Math.cos(angleFromVertical);
+    this.velocityX = this.speed * Math.sin(angleFromVertical);
+    this.velocityY = -this.speed * Math.cos(angleFromVertical);
   }
 
   update(deltaTime) {
