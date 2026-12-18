@@ -1,6 +1,6 @@
 # SPEC 01 — Ladrillazo: MVP jugable
 
-> **Status:** Borrador
+> **Status:** Aprobado
 > **Depends on:** Ninguna
 > **Date:** 2026-12-18
 > **Objective:** Construir en `arkanoid/` un juego original de ladrillos llamado Ladrillazo, con un nivel, 3 vidas, puntaje y récord en `localStorage`, jugable de inicio a fin en el navegador.
@@ -96,6 +96,9 @@ Convenciones:
 - Ladrillo dibujado a 48 × 24 (el sprite mide 32 × 16, escala 1.5). 12 columnas = 576 px, con margen lateral de 32 px.
 - Bola dibujada a 16 × 16 (radio de colisión 8). Pala dibujada a 96 × 14 (el sprite mide 162 × 14).
 - Velocidad de la bola constante: 320 px/s. Ángulo máximo de salida desde la pala: 60° respecto a la vertical.
+- Lanzamiento de la bola desde `SERVING`: ángulo aleatorio entre -20° y 20° respecto a la vertical, hacia arriba.
+- Velocidad de la pala con teclado: 480 px/s.
+- Fuente de control de la pala: gana el último dispositivo usado. Un movimiento del mouse activa el modo mouse. Pulsar una tecla de dirección activa el modo teclado.
 - Todos los números anteriores viven como constantes con nombre en el archivo de la clase que configuran.
 
 ---
@@ -149,7 +152,9 @@ Pasos. Cada uno deja el juego ejecutable.
 - [ ] El título de la pestaña y el texto de la pantalla de inicio dicen "Ladrillazo".
 - [ ] El mouse mueve la pala y esta no sale de los bordes del canvas.
 - [ ] Las flechas izquierda/derecha y A/D mueven la pala.
-- [ ] Con la bola sobre la pala, Espacio o clic izquierdo la lanzan hacia arriba.
+- [ ] Con la bola sobre la pala, Espacio o clic izquierdo la lanzan hacia arriba, con un ángulo entre -20° y 20° respecto a la vertical.
+- [ ] Si se mueve el mouse tras usar el teclado, la pala sigue al mouse, y si se pulsa una flecha o A/D tras usar el mouse, la pala sigue al teclado.
+- [ ] Con teclado, la pala se mueve a 480 px/s.
 - [ ] La bola rebota en las paredes laterales y en el techo.
 - [ ] Un impacto en el borde izquierdo de la pala desvía la bola a la izquierda y uno en el borde derecho a la derecha.
 - [ ] La velocidad de la bola se mantiene en 320 px/s en todos los rebotes.
@@ -185,6 +190,9 @@ Pasos. Cada uno deja el juego ejecutable.
 - **Sí:** ladrillos resistentes de 2 golpes. Se eligió explícitamente. Aprovecha el sprite `gray` y añade el estado `hitsRemaining`.
 - **No:** power-ups. Merecen su propia spec con sus sprites y reglas.
 - **Sí:** mouse más teclado. El mouse es lo natural en escritorio y el teclado da una alternativa.
+- **Sí:** gana el último dispositivo de entrada usado (mouse o teclado). Evita que uno bloquee al otro y no requiere configuración.
+- **Sí:** lanzamiento con ángulo aleatorio de ±20°. Evita partidas idénticas sin comprometer el control del jugador.
+- **Sí:** pala a 480 px/s con teclado. Es más ágil que la bola (320 px/s) y cruza el canvas en poco más de 1 s.
 - **Sí:** velocidad de bola constante. Simplifica el MVP. La aceleración queda para niveles futuros.
 - **Sí:** resolución lógica fija con escalado CSS. Evita lógica de layout y deja la física independiente del tamaño de la ventana.
 - **Sí:** `deltaTime` en segundos para el movimiento. La velocidad no depende de la tasa de refresco.
