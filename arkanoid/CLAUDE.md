@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Ladrillazo: an original brick-breaker in plain HTML5 Canvas + vanilla JavaScript (ES6+). One level, 3 lives, score and a high score in `localStorage`. No dependencies, no bundler, no package.json, no tests, no linter. The README and UI text are in Spanish.
+Ladrillazo: an original brick-breaker in plain HTML5 Canvas + vanilla JavaScript (ES6+). Five levels with growing difficulty, 3 lives (max 4), score and a high score in `localStorage`. No dependencies, no bundler, no package.json, no tests, no linter. The README and UI text are in Spanish.
 
 ## Running
 
@@ -18,12 +18,13 @@ Game logic is split into small, single-responsibility scripts under `src/`, load
 index.html · style.css
 assets/        spritesheet-breakout.png · spritesheet.js (sprites, explosion frames, loadSpritesheet; do not edit) · sounds/
 src/main.js    startup only
-src/game.js    Game: states (GAME_STATES), loop with deltaTime, score, lives
+src/game.js    Game: states (GAME_STATES), loop with deltaTime, score, lives, currentLevel
 src/entities/  paddle.js · ball.js · brick.js · explosion.js  (one class per file, with its constants)
 src/systems/   inputController.js (mouse + keyboard, last used device wins) · collisionDetector.js (circle vs rectangle)
-               levelLayout.js (LEVEL_ROWS + LevelBuilder) · soundPlayer.js · highScoreStorage.js (localStorage with memory fallback)
+               levelDefinitions.js (LEVEL_DEFINITIONS: name, shape matrix, resistantRatio per level) · levelLayout.js (LevelBuilder)
+               levelDifficulty.js (LevelDifficulty: ball speed per level, MAX_LIVES) · soundPlayer.js · highScoreStorage.js (localStorage with memory fallback)
                explosionFrameBuilder.js (cached explosion frames, tints the gray one)
-src/ui/        hud.js (score, high score, lives) · screenRenderer.js (start, game over and victory screens)
+src/ui/        hud.js (score, high score, lives, level) · screenRenderer.js (start, level complete, game over and victory screens)
 ```
 
 ### Where new code goes
@@ -32,11 +33,12 @@ General clean-code rules live in the root `CLAUDE.md`. Folder mapping for this p
 
 Key points:
 
-- **State machine**: `GAME_STATES` = `start | serving | playing | gameOver | victory`. `start` and the end states restart with Space or click. `serving` keeps the ball on the paddle until launch.
+- **State machine**: `GAME_STATES` = `start | serving | playing | levelComplete | gameOver | victory`. `start` and the end states restart with Space or click. `serving` keeps the ball on the paddle until launch. `levelComplete` shows the transition screen and loads the next level with Space or click. Clearing the last level goes to `victory`.
+- **Levels**: `LEVEL_DEFINITIONS` holds one entry per level (`#` = brick, `.` = gap, 12 columns). `LevelBuilder.build(levelNumber)` colors bricks by row and turns `round(ratio × total)` random bricks into resistant `gray` ones. Clearing a level (except the last) gives +1 life, capped by `MAX_LIVES`. Score and lives carry over; a new game restarts at level 1.
 - **Game loop**: `requestAnimationFrame` → `update(deltaTime)` (seconds, capped by `MAX_DELTA_TIME`) then `render()`.
 - **Input**: `InputController.consumeLaunchRequest()` is consume-once (Space or left click). The paddle follows the mouse or the keyboard, whichever was used last.
 - **Collisions**: only one brick per frame, the one with the largest overlap. The bounce axis is the one with the smaller overlap.
-- **Ball speed** is constant (`BALL_SPEED`); only the direction changes.
+- **Ball speed** is set per level by `LevelDifficulty.ballSpeedForLevel` (320 + 35 px/s per level, capped by `MAX_BALL_SPEED`) and passed to `Ball.launch(speed)`. It stays constant within a level; only the direction changes.
 - **High score**: key `ladrillazo:highScore`, saved when a game ends. If `localStorage` fails it lives in memory for the session.
 - **Gray explosion**: the spritesheet has no gray explosion frames, so `ExplosionFrameBuilder` tints the red ones (`EXPLOSION_TINTS`).
 
