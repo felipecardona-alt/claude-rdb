@@ -1,6 +1,6 @@
 # SPEC 03 — Ladrillazo: pausa
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 01
 > **Date:** 2026-12-18
 > **Objective:** Permitir pausar y reanudar la partida de Ladrillazo con las teclas P o Esc, y pausarla sola cuando la pestaña pierde el foco.
@@ -85,24 +85,24 @@ arkanoid/src/
 
 ## Criterios de aceptación
 
-- [ ] `index.html` abre sin errores ni advertencias en la consola.
-- [ ] Pulsar `P` con la bola en juego muestra la pantalla de pausa.
-- [ ] Pulsar `Esc` con la bola en juego muestra la pantalla de pausa.
-- [ ] Pulsar `P` o `Esc` en pausa reanuda el juego.
-- [ ] Mantener pulsada la tecla de pausa no alterna entre pausa y juego.
-- [ ] Se puede pausar y reanudar en `SERVING` (bola sobre la pala) y vuelve a `SERVING`.
-- [ ] Se puede pausar y reanudar en `PLAYING` y vuelve a `PLAYING` con la bola en el mismo punto y la misma dirección.
-- [ ] Durante la pausa la bola, la pala y las explosiones no se mueven, y mover el mouse o pulsar flechas no mueve la pala.
-- [ ] Durante la pausa no se pierden vidas ni se suma puntaje.
-- [ ] En la pantalla de inicio, de fin de partida y de victoria, `P` y `Esc` no hacen nada.
-- [ ] Un clic o Espacio durante la pausa no reanudan ni lanzan la bola, ni al reanudar con la tecla.
-- [ ] Cambiar de pestaña o ventana durante `SERVING` o `PLAYING` deja el juego en `PAUSED`.
-- [ ] Al volver a la pestaña el juego sigue pausado hasta pulsar `P` o `Esc`.
-- [ ] Perder el foco en la pantalla de inicio, fin de partida o victoria no cambia el estado.
-- [ ] La pantalla de pausa muestra "Pausa" y "P o Esc para continuar".
-- [ ] Tras reanudar, la pala vuelve a seguir al último dispositivo usado sin saltos.
-- [ ] Cada clase sigue en su propio archivo en camelCase y no hay identificadores abreviados nuevos en `src/`.
-- [ ] El árbol y los controles de `arkanoid/CLAUDE.md` y `arkanoid/README.md` coinciden con el código.
+- [X] `index.html` abre sin errores ni advertencias en la consola.
+- [x] Pulsar `P` con la bola en juego muestra la pantalla de pausa.
+- [x] Pulsar `Esc` con la bola en juego muestra la pantalla de pausa.
+- [x] Pulsar `P` o `Esc` en pausa reanuda el juego.
+- [x] Mantener pulsada la tecla de pausa no alterna entre pausa y juego.
+- [x] Se puede pausar y reanudar en `SERVING` (bola sobre la pala) y vuelve a `SERVING`.
+- [x] Se puede pausar y reanudar en `PLAYING` y vuelve a `PLAYING` con la bola en el mismo punto y la misma dirección.
+- [x] Durante la pausa la bola, la pala y las explosiones no se mueven, y mover el mouse o pulsar flechas no mueve la pala.
+- [x] Durante la pausa no se pierden vidas ni se suma puntaje.
+- [x] En la pantalla de inicio, de fin de partida y de victoria, `P` y `Esc` no hacen nada.
+- [x] Un clic o Espacio durante la pausa no reanudan ni lanzan la bola, ni al reanudar con la tecla.
+- [x] Cambiar de pestaña o ventana durante `SERVING` o `PLAYING` deja el juego en `PAUSED`.
+- [x] Al volver a la pestaña el juego sigue pausado hasta pulsar `P` o `Esc`.
+- [x] Perder el foco en la pantalla de inicio, fin de partida o victoria no cambia el estado.
+- [x] La pantalla de pausa muestra "Pausa" y "P o Esc para continuar".
+- [X] Tras reanudar, la pala vuelve a seguir al último dispositivo usado sin saltos.
+- [x] Cada clase sigue en su propio archivo en camelCase y no hay identificadores abreviados nuevos en `src/`.
+- [x] El árbol y los controles de `arkanoid/CLAUDE.md` y `arkanoid/README.md` coinciden con el código.
 
 ---
 
