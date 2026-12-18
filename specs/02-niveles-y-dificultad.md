@@ -1,6 +1,6 @@
 # SPEC 02 — Ladrillazo: niveles y dificultad progresiva
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 01
 > **Date:** 2026-12-18
 > **Objective:** Añadir a Ladrillazo 5 niveles consecutivos donde la velocidad de la bola sube con el nivel y el muro adopta una forma distinta y más difícil en cada uno.
